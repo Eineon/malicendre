@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "malicendre",
+  "compatibility_date": "2026-12-03",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist",
+    // React Router 的 /基础规则、/扩展规则 等子路由需要回退到 index.html。
+    // Workers 静态资源用这个选项做 SPA 回退，而不是 _redirects 文件。
+    "not_found_handling": "single-page-application"
+  }
+}

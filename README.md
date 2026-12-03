@@ -35,7 +35,6 @@ npm run preview    # 本地预览 dist，http://127.0.0.1:4173
 index.html                     站点标题、描述、首屏主题脚本
 public/
   favicon.svg                  盘蛇徽标（随系统深浅色切换填充色）
-  _redirects                   Cloudflare Pages SPA 回退
 source/                        规则正文，站点唯一的内容来源
 src/
   components/
@@ -52,6 +51,7 @@ src/
   pages/
   styles/global.css
 vite.config.ts
+wrangler.jsonc                 Cloudflare Workers 部署配置（含 SPA 回退）
 ```
 
 两个页面对应：
@@ -260,38 +260,43 @@ export const SITE_SUBTITLE = "MALICENDRE";
 
 ---
 
-## Cloudflare Pages 部署（GitHub 集成）
+## Cloudflare Workers 部署（GitHub 集成）
 
-默认走 Cloudflare Pages 的 GitHub 集成，不需要 GitHub Actions，也不需要在本地运行部署命令。
+站点以 Cloudflare Worker（静态资源）的形式部署，走 Dashboard 的 Workers Builds GitHub 集成，不需要 GitHub Actions，也不需要在本地运行部署命令。
 
 ### 一次性设置
 
-1. 把项目推送到 GitHub 仓库（`public/_redirects`、`source/`、`src/` 等全部提交）。
-2. 登录 Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**，选择该仓库和要部署的分支（通常是 `main`）。
+1. 把项目推送到 GitHub 仓库（`source/`、`src/`、`wrangler.jsonc` 等全部提交）。
+2. 登录 Cloudflare Dashboard → **Workers & Pages** → **Create** → **Worker** → **Connect to Git**，选择该仓库与生产分支（通常是 `main`）。
 3. 构建设置填写：
-   - Framework preset：**Vite**（或 None，不依赖预设）
    - Build command：`npm run build`
-   - Build output directory：`dist`
+   - Deploy command：`npx wrangler deploy`（Dashboard 默认值）
    - Root directory：留空（仓库根目录）
-4. 在 **Settings → Environment variables** 中新增 `NODE_VERSION = 22`（Production 和 Preview 都建议设置）。
-5. 点击 **Save and Deploy**。首次构建会自动执行 `npm install`（或 `npm ci`）和 `npm run build`。
-6. 之后每次 `git push` 到连接的生产分支都会自动触发构建与部署。
+4. 环境变量建议加 `NODE_VERSION = 22`；仓库里的 `.nvmrc` / `.node-version` 已声明 22。
+5. 点击 **Save and Deploy**。首次构建会执行 `npm ci` → `npm run build` → `npx wrangler deploy`。
+6. 之后每次 `git push` 到生产分支都会自动重新构建与部署。
+
+`wrangler.jsonc` 里的 `name` 必须与 Dashboard 上的 Worker 名称一致（当前为 `malicendre`），否则 `wrangler deploy` 会另外建一个 Worker。
 
 ### 部署后的 URL
 
-- 生产 URL：`https://<项目名>.pages.dev`
-- 每次非生产分支/PR 的预览 URL：`https://<部署哈希>.<项目名>.pages.dev`
-- 可在 Pages 项目中绑定自定义域名。
+- 生产 URL：`https://<worker 名>.<子域>.workers.dev`
+- 自定义域名：Worker → **Settings → Domains & Routes**。
 
 ### SPA 子路由
 
-`public/_redirects` 内容为：
+`wrangler.jsonc` 中：
 
-```text
-/* /index.html 200
+```jsonc
+"assets": {
+  "directory": "./dist",
+  "not_found_handling": "single-page-application"
+}
 ```
 
-Vite 构建会把它复制到 `dist/_redirects`。Cloudflare Pages 会按该规则把未知路径回退到 `index.html`，因此直接访问 `/扩展规则` 并刷新，React Router 仍能正常渲染，不会出现平台 404。
+未匹配到静态文件的请求会返回 `dist/index.html`（200 OK），因此直接访问 `/扩展规则` 并刷新，React Router 仍能正常渲染。
+
+> **不要再放 `public/_redirects`。** `/* /index.html 200` 是 Cloudflare Pages 的写法；在 Workers 静态资源里它会被判定为无限循环（`Invalid _redirects configuration ... [code: 100324]`，因为 `/index.html` 会被归一化回 `/`，再次命中 `/*`），部署会直接失败。SPA 回退只由上面的 `not_found_handling` 负责。
 
 ---
 
@@ -343,7 +348,7 @@ Vite 构建会把它复制到 `dist/_redirects`。Cloudflare Pages 会按该规�
 `vite.config.ts` 已为 `server.watch` 开启轮询并忽略编辑器临时目录，避免原子写入临时目录触发 `EBUSY`。项目体量很小，轮询开销可忽略。
 
 **Cloudflare 构建报 Node 版本错误？**  
-在 Pages 项目环境变量中设置 `NODE_VERSION=22`，然后重新部署。
+在 Workers 构建的环境变量中设置 `NODE_VERSION=22`，然后重新部署。
 
 **改了书名，哪里会跟着变？**  
 `src/lib/site.ts` 驱动页头、页面标题、404 页标题；`index.html`、`package.json`、本 README 需要手动同步。
