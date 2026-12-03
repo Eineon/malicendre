@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="《于卿之殒地生长的憎恨》：从 source/ 下的 Markdown 自动构建的可搜索规则书。"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>于卿之殒地生长的憎恨</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html {
+        background: #fbfaf7;
+      }
+      html.dark {
+        background: #151412;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var LEGACY_KEY = "rulebook-theme";
+          var KEY = "malicendre-theme";
+          var stored = localStorage.getItem(KEY);
+          if (!stored) {
+            // 旧站点的主题偏好只读取一次，读到时迁移到新键。
+            stored = localStorage.getItem(LEGACY_KEY);
+            if (stored) {
+              localStorage.setItem(KEY, stored);
+              localStorage.removeItem(LEGACY_KEY);
+            }
+          }
+          var prefersDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          var theme = stored || (prefersDark ? "dark" : "light");
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          /* 主题脚本失败时保持默认浅色即可 */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

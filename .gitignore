@@ -1,0 +1,24 @@
+# 依赖与构建产物
+node_modules
+dist
+.vite
+
+# 本地备份与设计稿（不属于站点源码）
+.backup
+.design
+
+# 环境变量与本地配置
+.env
+.env.*
+*.local
+
+# 日志与临时文件
+*.log
+*.tmp
+*.tmpdir
+test-results
+
+# 系统与编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini

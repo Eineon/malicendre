@@ -1,0 +1,329 @@
+# 于卿之殒地生长的憎恨
+
+从 `source/` 下的 Markdown 文件树自动构建的规则书网站。侧边栏、路由、TOC、上一页/下一页和搜索索引都在构建时生成，不维护手写导航表。
+
+书名「于卿之殒地生长的憎恨」，工程代号 `MALICENDRE`（页头小字副题，仅作识别用）。
+
+技术栈：React + Vite + TypeScript、MDX（`@mdx-js/rollup`）、Tailwind CSS + `@tailwindcss/typography`、MiniSearch + `Intl.Segmenter`。
+
+当前内容为 **2 个文件、0 个子文件夹**：
+
+```text
+source/
+  1-基础规则.md    41 KB
+  2-扩展规则.md    45 KB
+```
+
+---
+
+## 快速开始
+
+要求 Node.js `^20.19.0` 或 `>=22.12.0`（仓库带 `.nvmrc` / `.node-version`，值为 22）。
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # 类型检查 + 生产构建，输出 dist/
+npm run preview    # 本地预览 dist，http://127.0.0.1:4173
+```
+
+---
+
+## 目录结构
+
+```text
+index.html                     站点标题、描述、首屏主题脚本
+public/
+  favicon.svg                  盘蛇徽标（随系统深浅色切换填充色）
+  _redirects                   Cloudflare Pages SPA 回退
+source/                        规则正文，站点唯一的内容来源
+src/
+  components/
+    mdx/                       MDX 渲染组件（容器、表格、站内/外链）
+    navigation/                侧边栏与目录（桌面 + 移动端）
+    ui/                        通用 UI（徽标、图标、主题、搜索对话框）
+  layouts/                     站点外壳
+  lib/
+    routing/                   文件系统扫描、导航树、虚拟模块插件
+    search-index/              构建期纯文本索引 + 浏览器端 MiniSearch
+    drafts/                    草稿过滤唯一入口
+    extensions/                扩展语法注册表与 MDX 组件注册表
+    site.ts                    书名、副题、站点描述的唯一来源
+  pages/
+  styles/global.css
+vite.config.ts
+```
+
+两个页面对应：
+
+| 文件 | 页面 | 路由 | 内容 |
+| --- | --- | --- | --- |
+| `source/1-基础规则.md` | 基础规则 | `/基础规则` | 启用/选开/禁用资源、爪牙、专长改革、先决条件、核心机制 |
+| `source/2-扩展规则.md` | 扩展规则 | `/扩展规则` | 混融者、职业特性转换、特化与天赋 |
+
+根路径 `/` 自动跳转到第一页「基础规则」。侧边栏扁平显示 2 项，上一页/下一页按 `order` 串联。
+
+---
+
+## 内容维护
+
+### 页面 frontmatter
+
+每个 `.md` / `.mdx` 页面顶部必须有：
+
+```yaml
+---
+title: 基础规则
+order: 1
+description: 页面摘要，可留空
+draft: false
+---
+```
+
+页面标题自动渲染为页面里唯一的 `<h1>`。正文标题使用 `##`（章）和 `###`（节），章节编号保留在标题文本里：
+
+```markdown
+## 规则
+
+### 爪牙
+```
+
+### 路由
+
+文件路径自动生成路由，文件名开头的数字前缀会从 URL 中移除：
+
+| 文件 | 路由 |
+| --- | --- |
+| `source/1-基础规则.md` | `/基础规则` |
+| `source/2-扩展规则.md` | `/扩展规则` |
+
+新增页面时：
+
+- 直接放进 `source/` 根目录，路由为 `/<文件名去数字前缀>`；
+- 如需重新分组，放进 `source/<分组>/`，可选 `_meta.json` 设置分组名与顺序；
+- 不需要改 `src/` 里的任何路由配置。
+
+---
+
+## 扩展语法与 Markdown 支持
+
+### 卡片容器
+
+```markdown
+:::card 标题（可省略）
+卡片内容，支持 **强调**、`行内代码`、列表等普通 Markdown。
+:::
+```
+
+### 多栏网格容器
+
+`:::grid` 的列数可省略，默认 2 列，支持 1–6 列：
+
+```markdown
+:::grid 2
+:::card 左侧卡片
+左侧内容
+:::
+:::card 右侧卡片
+右侧内容
+:::
+:::
+```
+
+桌面端按指定列数并排，卡片等高；`<768px` 时自动回退为单列。内部支持嵌套 `:::card`、`:::details`。
+
+### 可折叠详情容器
+
+```markdown
+:::details 通用增量与偏移量计算公式
+这里支持完整 Markdown：标题、列表、表格、公式、卡片等。
+:::
+```
+
+使用原生 `<details>/<summary>`，默认折叠。样式与卡片一致。
+
+### 站内标题链接
+
+用 `[[#标题]]` 跳转到当前页面或其它页面的 h2 / h3 标题：
+
+```markdown
+同页跳转：[[#爪牙]]
+跨文件跳转：[[#混融者]]
+```
+
+解析规则：
+
+1. 先在当前页面查找同名标题；
+2. 当前页没有时，在全站可见页面中查找；只有唯一匹配才跨文件跳转；
+3. 找不到，或同名标题出现多次时：开发模式在终端警告，生产构建直接失败；
+4. 链接文字只显示目标标题；所属页面和完整上下文放在 `<a>` 的 `title` 属性里；
+5. 如果目标标题在折叠的 `:::details` 内，跳转时会自动展开再滚动。
+
+匹配的是标题的纯文本，不含 Markdown 标记；如果标题里带编号，链接里也要写完整编号。链接可以出现在卡片、网格和详情容器内部。
+
+### 灰机 Wiki 外链
+
+用 `[[pf:关键词]]` 跳转到灰机维基（`pf1.huijiwiki.com`），或用 `[[pf:关键词|显示文本]]` 自定义显示文字：
+
+```markdown
+[[pf:战斗耐力]]
+[[pf:战斗耐力|战斗耐力词条]]
+```
+
+渲染为：
+
+- `https://pf1.huijiwiki.com/wiki/` + `encodeURIComponent(关键词)`
+- 新标签页打开，带 `rel="noopener noreferrer"`
+- 链接后显示一个轻量外链图标
+- 行内代码与代码块中的 `[[pf:...]]` 保持原样，不会被转换成链接
+- 与 `[[#标题]]` 站内链接语法互不冲突
+
+实现位置：`src/lib/extensions/remark-huiji-links.ts`、`src/components/mdx/links.tsx`、`src/lib/wiki-links/protect.ts`。
+
+### 实现位置
+
+- 源语法与嵌套处理：`src/lib/extensions/container-syntax.ts`
+- AST 组件节点转换：`src/lib/extensions/remark-containers.ts`
+- 站内链接解析：`src/lib/extensions/remark-wiki-links.ts`、`src/lib/wiki-links/`
+- 渲染组件：`src/components/mdx/blocks.tsx`（RuleCard / RuleGrid / RuleDetails）、`src/components/mdx/links.tsx`（WikiLink）
+- 构建期校验：`src/lib/wiki-links/validate.ts`
+- MDX 组件映射：`src/lib/extensions/mdx-components.tsx`
+
+容器可以互相嵌套，例如 `:::details` 内放 `:::grid`，`:::grid` 内放 `:::card`。
+
+### 普通 GFM
+
+表格、代码块、引用、有序/无序列表、任务列表、删除线、行内代码、链接均使用标准 Markdown。代码块用 `rehype-highlight` 在构建时高亮，未知语言按纯文本处理，不报错。
+
+---
+
+## 草稿机制
+
+草稿过滤集中在 `src/lib/drafts/index.ts`，并只在构建内容模型时执行一次。
+
+- `npm run dev`：`draft: true` 的页面正常出现在侧边栏、路由、搜索和翻页中，页面头部显示「草稿」标识。
+- `npm run build`：草稿页从侧边栏、路由注册、懒加载组件、MiniSearch 索引、上一页/下一页全部排除，也不会生成对应 JS chunk；直接访问草稿 URL 会渲染 404 页面。
+
+当前 2 个页面全部为 `draft: false`。
+
+---
+
+## 搜索：MiniSearch + 中文分词
+
+构建时从每页抽取 `title + description + 正文纯文本`，生成 `virtual:malicendre-search-index`；浏览器端用 MiniSearch 建索引。中文分词在 `src/lib/search-index/client.ts` 中显式使用 `Intl.Segmenter`。
+
+搜索 UI 独立在 `src/components/ui/SearchDialog.tsx`，支持 `Ctrl/Cmd + K`、方向键选择、Enter 打开、Esc 关闭。结果展示页面标题、命中片段和所属分组（无分组时显示「规则书」）。
+
+由于内容只有 2 页，搜索结果按整页返回，不细分到小节。
+
+---
+
+## 排版、主题与红线
+
+| 红线 | 实现 |
+| --- | --- |
+| 正文行宽 | `.doc-body` / `.article-prose` 最大宽度 800px 并水平居中 |
+| 正文行高 | 1.75 |
+| 标题层级 | h1：`clamp(2rem, 1.5rem + 1.4vw, 2.5rem)` / 800；h2：1.625rem / 700；h3：1.25rem / 600 |
+| 表格 | 表头背景、`border-bottom`、12px 16px 内边距；超过 4 列自动切换为宽表模式，在容器内横向滚动 |
+| 引用 | 左侧 3px 强调色边框 + 轻微背景，无大引号装饰 |
+| 代码块 | 构建时语法高亮；浅色/深色各有独立 token 颜色 |
+| 主题 | 浅色/深色切换，localStorage 记忆、跟随系统首次偏好；内联脚本避免首屏闪烁 |
+| 中文字体 | 显式声明 `Noto Sans SC` / `Source Han Sans SC` / `PingFang SC` / `Microsoft YaHei` 等回退 |
+| 禁止项 | 无渐变背景、无 emoji 图标、正文/标题/列表不居中、无装饰性插图；间距统一使用 4/8/12/16/24/32 等尺度 |
+| 动效 | 120–240ms；抽屉 240ms；`prefers-reduced-motion` 下关闭 |
+| 侧边栏 | 280px，低对比文字与浅色选中背景；`<1024px` 折叠为抽屉 |
+| TOC | `sticky`，滚动监听当前标题并高亮；`<1280px` 替换为可折叠的移动端目录 |
+
+字体栈不依赖外部字体请求，因此线上不会因为字体 CDN 产生 404。
+
+### 页头与徽标
+
+- 左上角是页头唯一的身份区：盘蛇徽标 + 书名 + `MALICENDRE` 小字副题。
+- 书名使用衬线体、700 字重、`0.14em` 字距；`<640px` 降为 15px / `0.02em`，`<900px` 隐藏副题。
+- 徽标是单色 `currentColor` 的 inline SVG（`src/components/ui/Emblem.tsx`），随主题继承强调色；`public/favicon.svg` 是同一图形的独立副本，用 `prefers-color-scheme` 切换填充色。
+
+### 本站身份的唯一来源
+
+书名、副题与站点描述集中在 `src/lib/site.ts`：
+
+```ts
+export const SITE_NAME = "于卿之殒地生长的憎恨";
+export const SITE_SUBTITLE = "MALICENDRE";
+```
+
+改名只需改这里，再同步 `index.html` 的 `<title>` / `meta description`、`package.json` 和本 README。
+
+### 主题键迁移
+
+主题偏好键已从 `rulebook-theme` 迁到 `malicendre-theme`。首屏脚本与 `src/lib/theme.ts` 都会先读新键，读不到时回退读取旧键并就地迁移，老访客不会丢失深浅色设置。
+
+---
+
+## Cloudflare Pages 部署（GitHub 集成）
+
+默认走 Cloudflare Pages 的 GitHub 集成，不需要 GitHub Actions，也不需要在本地运行部署命令。
+
+### 一次性设置
+
+1. 把项目推送到 GitHub 仓库（`public/_redirects`、`source/`、`src/` 等全部提交）。
+2. 登录 Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**，选择该仓库和要部署的分支（通常是 `main`）。
+3. 构建设置填写：
+   - Framework preset：**Vite**（或 None，不依赖预设）
+   - Build command：`npm run build`
+   - Build output directory：`dist`
+   - Root directory：留空（仓库根目录）
+4. 在 **Settings → Environment variables** 中新增 `NODE_VERSION = 22`（Production 和 Preview 都建议设置）。
+5. 点击 **Save and Deploy**。首次构建会自动执行 `npm install`（或 `npm ci`）和 `npm run build`。
+6. 之后每次 `git push` 到连接的生产分支都会自动触发构建与部署。
+
+### 部署后的 URL
+
+- 生产 URL：`https://<项目名>.pages.dev`
+- 每次非生产分支/PR 的预览 URL：`https://<部署哈希>.<项目名>.pages.dev`
+- 可在 Pages 项目中绑定自定义域名。
+
+### SPA 子路由
+
+`public/_redirects` 内容为：
+
+```text
+/* /index.html 200
+```
+
+Vite 构建会把它复制到 `dist/_redirects`。Cloudflare Pages 会按该规则把未知路径回退到 `index.html`，因此直接访问 `/扩展规则` 并刷新，React Router 仍能正常渲染，不会出现平台 404。
+
+---
+
+## 本地验收
+
+已在本地实际验证：
+
+- `source/` 下只有 2 个 `.md`、没有子文件夹；侧边栏 2 项、无分组。
+- 根路径 `/` 自动跳转到「基础规则」；上一页/下一页按 2 页顺序工作。
+- `npm run build` 通过类型检查并生成 2 个页面 chunk。
+- 子路由 `/扩展规则` 直接打开并刷新正常；控制台无错误、无失败请求、无 404 资源。
+- 375px：9 字书名与搜索/主题按钮同排不重叠（页头 182px，无横向溢出），正文按 343px 正常换行。
+- 深色/浅色切换后徽标、正文、代码、侧边栏对比度正常。
+
+---
+
+## 常见问题
+
+**新增页面后没有出现？**  
+开发模式会检测 `source/` 的增删改并整页刷新；生产环境必须重新构建/部署。确认扩展名是 `.md` 或 `.mdx`，frontmatter 使用 `---` 包围。
+
+**生产构建里还能看到草稿？**  
+检查是否运行的是 `npm run build`，并确认 `draft: true` 是 YAML 布尔值。草稿过滤只允许在 `src/lib/drafts/index.ts` 中扩展。
+
+**中文搜索没有命中？**  
+浏览器需要支持 `Intl.Segmenter`。搜索按词切分，建议搜「先攻」「格挡」「魔域」这类关键词而不是过长整句。
+
+**Windows 网络盘上 dev 服务偶尔崩溃？**  
+`vite.config.ts` 已为 `server.watch` 开启轮询并忽略编辑器临时目录，避免原子写入临时目录触发 `EBUSY`。项目体量很小，轮询开销可忽略。
+
+**Cloudflare 构建报 Node 版本错误？**  
+在 Pages 项目环境变量中设置 `NODE_VERSION=22`，然后重新部署。
+
+**改了书名，哪里会跟着变？**  
+`src/lib/site.ts` 驱动页头、页面标题、404 页标题；`index.html`、`package.json`、本 README 需要手动同步。
