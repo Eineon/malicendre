@@ -1,6 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "malicendre",
+  // 未绑定自定义域名，继续使用 <name>.<subdomain>.workers.dev 作为线上入口。
+  // 显式声明以免 Wrangler 在默认值变更后改变发布行为。
+  "workers_dev": true,
+  // 只用 Workers Builds 的生产分支部署，不需要每个版本的预览 URL。
+  // 若以后需要按版本或 PR 预览，改为 true。
+  "preview_urls": false,
   "compatibility_date": "2026-12-03",
   "observability": {
     "enabled": true

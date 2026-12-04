@@ -2,6 +2,7 @@
 node_modules
 dist
 .vite
+.build
 
 # 本地备份与设计稿（不属于站点源码）
 .backup

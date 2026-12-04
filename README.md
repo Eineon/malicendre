@@ -60,7 +60,7 @@ wrangler.jsonc                 Cloudflare Workers 部署配置（含 SPA 回退�
 | 文件 | 页面 | 路由 | 内容 |
 | --- | --- | --- | --- |
 | `source/0-索引.md` | 索引 | `/索引` | 全书目录、开卡速查、创建角色分步流程 |
-| `source/1-基础规则.md` | 基础规则 | `/基础规则` | 启用/选开/禁用资源、爪牙、专长改革、先决条件、核心机制 |
+| `source/1-基础规则.md` | 基础规则 | `/基础规则` | 启用/禁用资源、爪牙、专长改革、先决条件、核心机制 |
 | `source/2-扩展规则.md` | 扩展规则 | `/扩展规则` | 混融者、职业特性转换、特化与天赋 |
 
 根路径 `/` 自动跳转到第一页「索引」。侧边栏扁平显示 3 项，上一页/下一页按 `order` 串联。
@@ -279,6 +279,8 @@ export const SITE_SUBTITLE = "MALICENDRE";
 6. 之后每次 `git push` 到生产分支都会自动重新构建与部署。
 
 `wrangler.jsonc` 里的 `name` 必须与 Dashboard 上的 Worker 名称一致（当前为 `malicendre`），否则 `wrangler deploy` 会另外建一个 Worker。
+
+`wrangler` 已固定在 `devDependencies`（4.171.0）并写入 `package-lock.json`：CI 的 `npm ci` 会随依赖一起安装，`npx wrangler deploy` 直接使用本地版本，不再每次临时下载，也不会出现版本漂移。`wrangler.jsonc` 同时显式声明了 `workers_dev: true`（未绑定自定义域名，保留 workers.dev 入口）与 `preview_urls: false`（不做版本预览），避免 Wrangler 默认值变更时出现部署警告或行为变化。
 
 ### 部署后的 URL
 
