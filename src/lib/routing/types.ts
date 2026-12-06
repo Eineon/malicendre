@@ -1,5 +1,5 @@
 export interface HeadingItem {
-  depth: 2 | 3;
+  depth: 2 | 3 | 4;
   id: string;
   text: string;
 }

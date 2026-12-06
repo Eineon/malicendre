@@ -53,7 +53,7 @@ const mdHeadingProcessor = createHeadingProcessor("md");
 const mdxHeadingProcessor = createHeadingProcessor("mdx");
 
 /**
- * 从正文中抽取 h2 / h3，生成构建时 TOC 数据。
+ * 从正文中抽取 h2 / h3 / h4，生成构建时 TOC 数据。
  *
  * .md 必须使用普通 Markdown 解析器。否则正文里的 LaTeX `{...}`
  * 会被 remark-mdx 当作 JavaScript 表达式并导致 Acorn 解析失败。
@@ -68,7 +68,7 @@ export function extractHeadings(
   const headings: HeadingItem[] = [];
 
   visit(tree, "heading", (node: Heading) => {
-    if (node.depth !== 2 && node.depth !== 3) {
+    if (node.depth !== 2 && node.depth !== 3 && node.depth !== 4) {
       return;
     }
 
