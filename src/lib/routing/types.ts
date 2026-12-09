@@ -4,6 +4,12 @@ export interface HeadingItem {
   text: string;
 }
 
+/** :::card 标题在构建期生成的锚点 */
+export interface CardAnchor {
+  id: string;
+  title: string;
+}
+
 export interface PageMeta {
   /** 相对 source/ 的无扩展名路径，用于稳定标识页面 */
   id: string;
@@ -18,6 +24,7 @@ export interface PageMeta {
   groupId: string;
   groupTitle: string;
   headings: HeadingItem[];
+  cards: CardAnchor[];
 }
 
 export interface NavPage {

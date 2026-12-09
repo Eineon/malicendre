@@ -8,6 +8,7 @@ import { SKIP, visit } from "unist-util-visit";
 import type { MarkdownFormat } from "../markdown/headings";
 import {
   stripHuijiWikiLinks,
+  stripWikiCardLinks,
   stripWikiHeadingLinks,
 } from "../wiki-links/syntax";
 
@@ -73,7 +74,9 @@ export function extractPlainText(
     .replace(/^:::\s*(?:card|grid|details)\b.*$/gim, "")
     .replace(/^:::\s*$/gm, "");
 
-  return stripHuijiWikiLinks(stripWikiHeadingLinks(rawText))
+  return stripHuijiWikiLinks(
+    stripWikiCardLinks(stripWikiHeadingLinks(rawText)),
+  )
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

@@ -1,4 +1,8 @@
-import type { HeadingItem, PageMeta } from "../routing/types";
+import type {
+  CardAnchor,
+  HeadingItem,
+  PageMeta,
+} from "../routing/types";
 import { normalizeHeadingTarget } from "./syntax";
 
 export interface WikiLinkTarget {
@@ -84,6 +88,90 @@ export function resolveWikiLink(
     for (const heading of page.headings) {
       if (matchesHeading(heading, target)) {
         candidates.push({ page, heading, samePage: false });
+      }
+    }
+  }
+
+  if (candidates.length === 1) {
+    return { ok: true, target: candidates[0] };
+  }
+
+  return {
+    ok: false,
+    reason: candidates.length === 0 ? "missing" : "ambiguous",
+    candidates,
+  };
+}
+
+export interface CardLinkTarget {
+  page: PageMeta;
+  card: CardAnchor;
+  samePage: boolean;
+}
+
+export type CardLinkResolution =
+  | { ok: true; target: CardLinkTarget }
+  | {
+      ok: false;
+      reason: "missing" | "ambiguous";
+      candidates: CardLinkTarget[];
+    };
+
+function matchesCard(card: CardAnchor, target: string): boolean {
+  return normalizeHeadingTarget(card.title) === target;
+}
+
+/**
+ * 解析 [[卡片标题]]：
+ * 1. 当前文件内如果恰好有一个同名卡片，优先使用；
+ * 2. 否则在整个站点中查找唯一的同名卡片；
+ * 3. 找不到或出现多个候选时返回失败。
+ */
+export function resolveCardLink(
+  pages: readonly PageMeta[],
+  currentPath: string,
+  rawTarget: string,
+): CardLinkResolution {
+  const target = normalizeHeadingTarget(rawTarget);
+  const pathname = normalizePathname(currentPath);
+  const currentPage = pages.find(
+    (page) => normalizePathname(page.path) === pathname,
+  );
+
+  if (currentPage) {
+    const local = currentPage.cards.filter((card) =>
+      matchesCard(card, target),
+    );
+
+    if (local.length === 1) {
+      return {
+        ok: true,
+        target: {
+          page: currentPage,
+          card: local[0],
+          samePage: true,
+        },
+      };
+    }
+
+    if (local.length > 1) {
+      return {
+        ok: false,
+        reason: "ambiguous",
+        candidates: local.map((card) => ({
+          page: currentPage,
+          card,
+          samePage: true,
+        })),
+      };
+    }
+  }
+
+  const candidates: CardLinkTarget[] = [];
+  for (const page of pages) {
+    for (const card of page.cards) {
+      if (matchesCard(card, target)) {
+        candidates.push({ page, card, samePage: false });
       }
     }
   }

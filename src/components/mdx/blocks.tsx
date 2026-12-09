@@ -7,13 +7,14 @@ import {
 } from "react";
 
 export interface RuleCardProps {
+  id?: string;
   title?: string;
   children?: ReactNode;
 }
 
-export function RuleCard({ title, children }: RuleCardProps) {
+export function RuleCard({ id, title, children }: RuleCardProps) {
   return (
-    <aside className="rule-card">
+    <aside className="rule-card" id={id}>
       {title ? <p className="rule-card-title">{title}</p> : null}
       <div className="rule-card-content">{children}</div>
     </aside>

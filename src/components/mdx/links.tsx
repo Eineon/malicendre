@@ -1,58 +1,105 @@
 import { Link, useLocation } from "react-router-dom";
 import { pages } from "virtual:malicendre-content";
-import type { PageMeta } from "../../lib/routing/types";
-import { resolveWikiLink } from "../../lib/wiki-links/resolve";
+import { resolveCardLink, resolveWikiLink } from "../../lib/wiki-links/resolve";
 import { normalizeHeadingTarget } from "../../lib/wiki-links/syntax";
 
 export interface WikiLinkProps {
   target: string;
+  kind?: "heading" | "card";
+  label?: string;
 }
 
-function pagePathOf(page: PageMeta): string {
-  return page.path;
+function wikiSyntax(
+  kind: "heading" | "card",
+  target: string,
+  label?: string,
+): string {
+  const prefix = kind === "card" ? "" : "#";
+  const alias = label ? `|${label}` : "";
+  return `[[${prefix}${target}${alias}]]`;
+}
+
+function BrokenWikiLink({
+  syntax,
+  reason,
+}: {
+  syntax: string;
+  reason: string;
+}) {
+  return (
+    <span
+      className="wiki-link wiki-link--broken"
+      title={`${syntax}：${reason}`}
+    >
+      {syntax}
+    </span>
+  );
 }
 
 /**
- * [[#标题]] 的渲染组件。
+ * [[#标题]] 与 [[卡片标题]] 的渲染组件。
  *
- * 链接文字只显示目标标题；所属页面和完整上下文放在 title 属性中，
- * 并使用 React Router 做站内跳转。
+ * 链接文字优先使用 | 后的别名，否则显示目标标题；所属页面和完整
+ * 上下文放在 title 属性中，并使用 React Router 做站内跳转。
  */
-export function WikiLink({ target }: WikiLinkProps) {
+export function WikiLink({ target, kind, label }: WikiLinkProps) {
   const location = useLocation();
   const normalizedTarget = normalizeHeadingTarget(target);
+  const customLabel = label?.trim() || undefined;
+
+  if (kind === "card") {
+    const resolution = resolveCardLink(
+      pages,
+      location.pathname,
+      normalizedTarget,
+    );
+    const syntax = wikiSyntax("card", normalizedTarget, customLabel);
+
+    if (!resolution.ok) {
+      const reason =
+        resolution.reason === "missing"
+          ? "找不到同名卡片标题"
+          : "存在多个同名卡片标题，无法确定目标";
+      return <BrokenWikiLink syntax={syntax} reason={reason} />;
+    }
+
+    const { page, card } = resolution.target;
+
+    return (
+      <Link
+        className="wiki-link"
+        to={{ pathname: page.path, hash: card.id }}
+        title={`${page.title} / ${card.title}`}
+      >
+        {customLabel ?? card.title}
+      </Link>
+    );
+  }
+
   const resolution = resolveWikiLink(
     pages,
     location.pathname,
     normalizedTarget,
   );
+  const syntax = wikiSyntax("heading", normalizedTarget, customLabel);
 
   if (!resolution.ok) {
     const reason =
       resolution.reason === "missing"
         ? "找不到同名标题"
         : "存在多个同名标题，无法确定目标";
-    return (
-      <span
-        className="wiki-link wiki-link--broken"
-        title={`[[#${normalizedTarget}]]：${reason}`}
-      >
-        {`[[#${normalizedTarget}]]`}
-      </span>
-    );
+    return <BrokenWikiLink syntax={syntax} reason={reason} />;
   }
 
   const { page, heading } = resolution.target;
-  const label = heading.text;
-  const title = `${page.title} / ${heading.text}`;
 
   return (
     <Link
       className="wiki-link"
-      to={{ pathname: pagePathOf(page), hash: heading.id }}
-      title={title}
+      to={{ pathname: page.path, hash: heading.id }}
+      title={`${page.title} / ${heading.text}`}
     >
-      {label}
+      {customLabel ?? heading.text}
     </Link>
   );
 }

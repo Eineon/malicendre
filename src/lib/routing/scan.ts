@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { buildCardAnchors } from "../cards/anchors";
 import {
   extractHeadings,
   type MarkdownFormat,
@@ -142,6 +143,7 @@ function readPage(
     groupId: relativeDir,
     groupTitle: group?.title ?? "",
     headings: extractHeadings(parsed.content, format),
+    cards: buildCardAnchors(parsed.content),
     text: extractPlainText(parsed.content, format),
     wikiLinks: extractWikiLinkTargets(parsed.content, format),
   };
@@ -219,6 +221,7 @@ export function toPageMeta(page: ScannedPage): PageMeta {
     groupId: page.groupId,
     groupTitle: page.groupTitle,
     headings: page.headings,
+    cards: page.cards,
   };
 }
 

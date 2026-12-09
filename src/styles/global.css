@@ -1360,6 +1360,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-elevated);
+  scroll-margin-top: 96px;
 }
 
 .rule-card-title {

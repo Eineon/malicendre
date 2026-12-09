@@ -1,5 +1,8 @@
 import type { Root } from "mdast";
-import { findWikiLinks } from "../wiki-links/syntax";
+import {
+  findAllWikiLinks,
+  type WikiLinkOccurrence,
+} from "../wiki-links/syntax";
 
 interface MdxAttribute {
   type: "mdxJsxAttribute";
@@ -19,11 +22,31 @@ interface AstParent {
   children?: unknown[];
 }
 
-function createWikiLinkElement(target: string): MdxTextElement {
+function createWikiLinkElement(link: WikiLinkOccurrence): MdxTextElement {
+  const attributes: MdxAttribute[] = [
+    { type: "mdxJsxAttribute", name: "target", value: link.target },
+  ];
+
+  if (link.label) {
+    attributes.push({
+      type: "mdxJsxAttribute",
+      name: "label",
+      value: link.label,
+    });
+  }
+
+  if (link.kind === "card") {
+    attributes.push({
+      type: "mdxJsxAttribute",
+      name: "kind",
+      value: "card",
+    });
+  }
+
   return {
     type: "mdxJsxTextElement",
     name: "WikiLink",
-    attributes: [{ type: "mdxJsxAttribute", name: "target", value: target }],
+    attributes,
     children: [],
   };
 }
@@ -51,7 +74,7 @@ function transformChildren(parent: AstParent): void {
       parent.type !== "image" &&
       parent.type !== "heading"
     ) {
-      const links = findWikiLinks(node.value);
+      const links = findAllWikiLinks(node.value);
       if (links.length === 0) {
         continue;
       }
@@ -66,7 +89,7 @@ function transformChildren(parent: AstParent): void {
             value: node.value.slice(cursor, link.index),
           });
         }
-        replacement.push(createWikiLinkElement(link.target));
+        replacement.push(createWikiLinkElement(link));
         cursor = link.index + link.raw.length;
       }
 
@@ -87,7 +110,7 @@ function transformChildren(parent: AstParent): void {
 }
 
 /**
- * 把文本中的 [[#标题]] 转成行内 <WikiLink> 组件。
+ * 把文本中的 [[#标题]] 与 [[卡片标题]] 转成行内 <WikiLink> 组件。
  *
  * 实际目标解析在浏览器端完成，以便统一处理同页优先、跨文件唯一匹配
  * 和标题上下文显示；构建期 validateWikiLinks 负责坏链拦截。

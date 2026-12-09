@@ -148,11 +148,12 @@ draft: false
 
 ### 站内标题链接
 
-用 `[[#标题]]` 跳转到当前页面或其它页面的 h2 / h3 标题：
+用 `[[#标题]]` 跳转到当前页面或其它页面的 h2 / h3 / h4 标题，或用 `[[#标题|显示文字]]` 自定义链接文字：
 
 ```markdown
 同页跳转：[[#爪牙]]
-跨文件跳转：[[#混融者]]
+跨文件跳转：[[#混融源流]]
+别名显示：[[#技能|技能整合表]]
 ```
 
 解析规则：
@@ -160,10 +161,25 @@ draft: false
 1. 先在当前页面查找同名标题；
 2. 当前页没有时，在全站可见页面中查找；只有唯一匹配才跨文件跳转；
 3. 找不到，或同名标题出现多次时：开发模式在终端警告，生产构建直接失败；
-4. 链接文字只显示目标标题；所属页面和完整上下文放在 `<a>` 的 `title` 属性里；
+4. 链接文字默认显示目标标题，写了 `|` 时显示别名；所属页面和完整上下文放在 `<a>` 的 `title` 属性里；
 5. 如果目标标题在折叠的 `:::details` 内，跳转时会自动展开再滚动。
 
 匹配的是标题的纯文本，不含 Markdown 标记；如果标题里带编号，链接里也要写完整编号。链接可以出现在卡片、网格和详情容器内部。
+
+### 卡片标题链接
+
+用 `[[卡片标题]]` 跳转到 `:::card` 容器的标题，同样支持 `[[卡片标题|显示文字]]`：
+
+```markdown
+[[灵能兼修]]
+[[破坏之爪|破坏之爪专长]]
+```
+
+- 只在带标题的 `:::card` 中匹配，`:title` 后的纯文本即目标；
+- 解析顺序与标题链接一致：当前页优先，其次全站唯一匹配；
+- 卡片锚点 id 为 `card-<标题>`（同页重名时依次加 `-1`、`-2`），跳转时按 `scroll-margin-top` 避开页头；
+- 卡片在折叠的 `:::details` 内时，同样会自动展开再滚动；
+- 卡片标题链接与 `[[#标题]]`、`[[pf:关键词]]` 语法互不冲突。
 
 ### 灰机 Wiki 外链
 
@@ -188,7 +204,7 @@ draft: false
 
 - 源语法与嵌套处理：`src/lib/extensions/container-syntax.ts`
 - AST 组件节点转换：`src/lib/extensions/remark-containers.ts`
-- 站内链接解析：`src/lib/extensions/remark-wiki-links.ts`、`src/lib/wiki-links/`
+- 站内链接解析：`src/lib/extensions/remark-wiki-links.ts`、`src/lib/wiki-links/`、`src/lib/cards/anchors.ts`
 - 渲染组件：`src/components/mdx/blocks.tsx`（RuleCard / RuleGrid / RuleDetails）、`src/components/mdx/links.tsx`（WikiLink）
 - 构建期校验：`src/lib/wiki-links/validate.ts`
 - MDX 组件映射：`src/lib/extensions/mdx-components.tsx`

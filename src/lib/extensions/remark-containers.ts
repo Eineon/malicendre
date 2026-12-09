@@ -1,4 +1,6 @@
+import GithubSlugger from "github-slugger";
 import type { Root } from "mdast";
+import { cardAnchorId } from "../cards/anchors";
 
 interface DirectiveLike {
   type: string;
@@ -31,10 +33,22 @@ const COMPONENT_BY_CONTAINER: Record<string, string> = {
   details: "RuleDetails",
 };
 
-function createAttributes(directive: DirectiveLike, name: string): MdxAttribute[] {
+function createAttributes(
+  directive: DirectiveLike,
+  name: string,
+  slugger: GithubSlugger,
+): MdxAttribute[] {
   const attributes: MdxAttribute[] = [];
   const title = directive.attributes?.title?.trim();
   const columns = directive.attributes?.columns?.trim();
+
+  if (name === "card" && title) {
+    attributes.push({
+      type: "mdxJsxAttribute",
+      name: "id",
+      value: cardAnchorId(title, slugger),
+    });
+  }
 
   if ((name === "card" || name === "details") && title) {
     attributes.push({
@@ -55,7 +69,10 @@ function createAttributes(directive: DirectiveLike, name: string): MdxAttribute[
   return attributes;
 }
 
-function transformChildren(parent: AstContainer): void {
+function transformChildren(
+  parent: AstContainer,
+  slugger: GithubSlugger,
+): void {
   const children = parent.children;
   if (!Array.isArray(children)) {
     return;
@@ -68,7 +85,7 @@ function transformChildren(parent: AstContainer): void {
     }
 
     if (node.type !== "containerDirective") {
-      transformChildren(node);
+      transformChildren(node, slugger);
       continue;
     }
 
@@ -76,19 +93,19 @@ function transformChildren(parent: AstContainer): void {
     const componentName = name ? COMPONENT_BY_CONTAINER[name] : undefined;
 
     if (!name || !componentName) {
-      transformChildren(node);
+      transformChildren(node, slugger);
       continue;
     }
 
     const replacement: MdxFlowElement = {
       type: "mdxJsxFlowElement",
       name: componentName,
-      attributes: createAttributes(node, name),
+      attributes: createAttributes(node, name, slugger),
       children: node.children ?? [],
     };
 
     children[index] = replacement;
-    transformChildren(replacement);
+    transformChildren(replacement, slugger);
   }
 }
 
@@ -101,6 +118,7 @@ function transformChildren(parent: AstContainer): void {
  */
 export function remarkRuleContainers() {
   return (tree: Root) => {
-    transformChildren(tree);
+    const slugger = new GithubSlugger();
+    transformChildren(tree, slugger);
   };
 }
