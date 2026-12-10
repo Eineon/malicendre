@@ -1,3 +1,5 @@
+import { parseCardHeader } from "../cards/header";
+
 const CONTAINER_OPEN = /^:::\s*(card|grid|details)(?:\s+(.*?))?\s*$/i;
 const CONTAINER_CLOSE = /^:::\s*$/;
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
@@ -55,6 +57,25 @@ function buildDirective(
   if (kind === "grid") {
     const columns = parseGridColumns(args, fileName, lineNumber);
     return columns ? `grid{columns="${columns}"}` : "grid";
+  }
+
+  if (kind === "card") {
+    const { title, tags } = parseCardHeader(args);
+    const attributes: string[] = [];
+
+    if (title) {
+      attributes.push(`title="${escapeDirectiveAttribute(title)}"`);
+    }
+
+    if (tags.length > 0) {
+      attributes.push(
+        `tags="${escapeDirectiveAttribute(tags.join(","))}"`,
+      );
+    }
+
+    return attributes.length > 0
+      ? `card{${attributes.join(" ")}}`
+      : "card";
   }
 
   if (!args) {

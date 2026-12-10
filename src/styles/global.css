@@ -1363,14 +1363,47 @@
   scroll-margin-top: 96px;
 }
 
-.rule-card-title {
+.rule-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin: 0 0 12px;
+}
+
+.rule-card-title {
+  margin: 0;
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.5;
+  flex: 1 1 auto;
+  order: 1;
+}
+
+.rule-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  order: 2;
+}
+
+.rule-card-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 
 .rule-card-content > :first-child {
@@ -1381,8 +1414,8 @@
   margin-bottom: 0;
 }
 
-.article-prose .rule-card > .rule-card-title {
-  margin: 0 0 12px;
+.article-prose .rule-card-header .rule-card-title {
+  margin: 0;
 }
 
 .article-prose .rule-card-content p {

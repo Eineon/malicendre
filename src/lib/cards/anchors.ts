@@ -1,5 +1,6 @@
 import GithubSlugger from "github-slugger";
 import type { CardAnchor } from "../routing/types";
+import { parseCardHeader } from "./header";
 
 const CARD_OPEN = /^:::\s*card(?:\s+(.*?))?\s*$/i;
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
@@ -39,7 +40,7 @@ export function collectCardTitles(markdown: string): CardTitle[] {
     }
 
     const match = line.match(CARD_OPEN);
-    const title = match?.[1]?.trim();
+    const { title } = parseCardHeader(match?.[1] ?? "");
     if (title) {
       cards.push({ title, line: index + 1 });
     }

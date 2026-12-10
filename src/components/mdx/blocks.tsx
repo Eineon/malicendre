@@ -9,13 +9,38 @@ import {
 export interface RuleCardProps {
   id?: string;
   title?: string;
+  tags?: string;
   children?: ReactNode;
 }
 
-export function RuleCard({ id, title, children }: RuleCardProps) {
+export function RuleCard({
+  id,
+  title,
+  tags,
+  children,
+}: RuleCardProps) {
+  const tagList = (tags ?? "")
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  const hasHeader = Boolean(title) || tagList.length > 0;
+
   return (
     <aside className="rule-card" id={id}>
-      {title ? <p className="rule-card-title">{title}</p> : null}
+      {hasHeader ? (
+        <div className="rule-card-header">
+          {tagList.length > 0 ? (
+            <ul className="rule-card-tags">
+              {tagList.map((tag) => (
+                <li className="rule-card-tag" key={tag}>
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {title ? <p className="rule-card-title">{title}</p> : null}
+        </div>
+      ) : null}
       <div className="rule-card-content">{children}</div>
     </aside>
   );

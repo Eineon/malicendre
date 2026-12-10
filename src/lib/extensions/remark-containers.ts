@@ -40,6 +40,7 @@ function createAttributes(
 ): MdxAttribute[] {
   const attributes: MdxAttribute[] = [];
   const title = directive.attributes?.title?.trim();
+  const tags = directive.attributes?.tags?.trim();
   const columns = directive.attributes?.columns?.trim();
 
   if (name === "card" && title) {
@@ -55,6 +56,14 @@ function createAttributes(
       type: "mdxJsxAttribute",
       name: "title",
       value: title,
+    });
+  }
+
+  if (name === "card" && tags) {
+    attributes.push({
+      type: "mdxJsxAttribute",
+      name: "tags",
+      value: tags,
     });
   }
 
