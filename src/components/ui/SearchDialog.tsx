@@ -14,6 +14,7 @@ import {
   type SearchHit,
 } from "../../lib/search-index/client";
 import { CloseIcon, SearchIcon } from "./Icons";
+import { useDialogControl } from "../../lib/use-dialog";
 
 interface SearchDialogProps {
   open: boolean;
@@ -28,7 +29,6 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const previouslyFocused = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
   const deferredQuery = useDeferredValue(query);
   const results = useMemo(
@@ -44,56 +44,15 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
     setQuery("");
     setActiveIndex(0);
-    previouslyFocused.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+  }, [open]);
 
-    const focusTimer = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 20);
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (event.key === "Tab") {
-        const focusable = panelRef.current?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        );
-
-        if (!focusable || focusable.length === 0) {
-          return;
-        }
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      window.clearTimeout(focusTimer);
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previouslyFocused.current?.focus();
-    };
-  }, [open, onClose]);
+  useDialogControl({
+    open,
+    onClose,
+    panelRef,
+    initialFocusRef: inputRef,
+    focusDelay: 20,
+  });
 
   useEffect(() => {
     setActiveIndex(0);

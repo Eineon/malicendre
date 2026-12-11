@@ -1,28 +1,14 @@
 import { toString } from "mdast-util-to-string";
-import remarkFrontmatter from "remark-frontmatter";
-import remarkGfm from "remark-gfm";
-import remarkMdx from "remark-mdx";
-import remarkParse from "remark-parse";
-import { unified } from "unified";
 import { SKIP, visit } from "unist-util-visit";
-import type { MarkdownFormat } from "../markdown/headings";
+import { createMarkdownProcessor, type MarkdownFormat } from "../markdown";
 import {
   stripHuijiWikiLinks,
   stripWikiCardLinks,
   stripWikiHeadingLinks,
 } from "../wiki-links/syntax";
 
-function createTextProcessor(format: MarkdownFormat) {
-  const base = unified()
-    .use(remarkParse)
-    .use(remarkFrontmatter, ["yaml"])
-    .use(remarkGfm);
-
-  return format === "mdx" ? base.use(remarkMdx) : base;
-}
-
-const mdTextProcessor = createTextProcessor("md");
-const mdxTextProcessor = createTextProcessor("mdx");
+const mdTextProcessor = createMarkdownProcessor("md");
+const mdxTextProcessor = createMarkdownProcessor("mdx");
 
 /**
  * 从正文中抽取可搜索的纯文本。

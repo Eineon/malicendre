@@ -1,6 +1,8 @@
 import { filterVisiblePages, type BuildMode } from "../drafts";
-import { createSearchDocuments } from "../search-index/documents";
-import type { SearchDocument } from "../search-index/types";
+import {
+  createSearchDocuments,
+  type SearchDocument,
+} from "../search-index/documents";
 import { validateWikiLinks } from "../wiki-links/validate";
 import { buildNavigation } from "./nav";
 import { scanSource, toPageMeta } from "./scan";

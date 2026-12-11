@@ -47,9 +47,12 @@ src/
   lib/
     routing/                   文件系统扫描、导航树、虚拟模块插件
     search-index/              构建期纯文本索引 + 浏览器端 MiniSearch
-    drafts/                    草稿过滤唯一入口
-    extensions/                扩展语法注册表与 MDX 组件注册表
-    site.ts                    书名、副题、站点描述的唯一来源
+    wiki-links/                链接语法、抽取、解析与构建期校验
+    extensions/                扩展语法与 MDX 组件注册表
+    cards.ts                   卡片标题解析与锚点生成
+    markdown.ts                Markdown/MDX 解析器、标题与公式插件
+    drafts.ts                  草稿过滤唯一入口
+    site.ts                    书名与副题的唯一来源
   pages/
   styles/global.css
 vite.config.ts
@@ -195,32 +198,34 @@ draft: false
 - 解析顺序与标题链接一致：当前页优先，其次全站唯一匹配；
 - 卡片锚点 id 为 `card-<标题>`（同页重名时依次加 `-1`、`-2`），跳转时按 `scroll-margin-top` 避开页头；
 - 卡片在折叠的 `:::details` 内时，同样会自动展开再滚动；
-- 卡片标题链接与 `[[#标题]]`、`[[pf:关键词]]` 语法互不冲突。
+- 卡片标题链接与 `[[#标题]]`、`[[pf1:关键词]]`、`[[pf2:关键词]]` 语法互不冲突。
 
 ### 灰机 Wiki 外链
 
-用 `[[pf:关键词]]` 跳转到灰机维基（`pf1.huijiwiki.com`），或用 `[[pf:关键词|显示文本]]` 自定义显示文字：
+用 `[[pf1:关键词]]` 跳转到 PF1e 灰机维基（`pf1.huijiwiki.com`），用 `[[pf2:关键词]]` 跳转到 PF2e 灰机维基（`pf2.huijiwiki.com`）：
 
 ```markdown
-[[pf:战斗耐力]]
-[[pf:战斗耐力|战斗耐力词条]]
+[[pf1:战斗耐力]]
+[[pf1:战斗耐力|战斗耐力词条]]
+[[pf2:敌对动作]]
 ```
 
 渲染为：
 
-- `https://pf1.huijiwiki.com/wiki/` + `encodeURIComponent(关键词)`
+- PF1e：`https://pf1.huijiwiki.com/wiki/` + `encodeURIComponent(关键词)`
+- PF2e：`https://pf2.huijiwiki.com/wiki/` + `encodeURIComponent(关键词)`
 - 新标签页打开，带 `rel="noopener noreferrer"`
 - 链接后显示一个轻量外链图标
-- 行内代码与代码块中的 `[[pf:...]]` 保持原样，不会被转换成链接
+- 行内代码与代码块中的 `[[pf1:...]]` / `[[pf2:...]]` 保持原样，不会被转换成链接
 - 与 `[[#标题]]` 站内链接语法互不冲突
+- 旧的 `[[pf:...]]` 写法已移除，内容已统一迁移为 `[[pf1:...]]`
 
-实现位置：`src/lib/extensions/remark-huiji-links.ts`、`src/components/mdx/links.tsx`、`src/lib/wiki-links/protect.ts`。
+实现位置：`src/lib/extensions/remark-links.ts`、`src/components/mdx/links.tsx`、`src/lib/wiki-links/protect.ts`。
 
 ### 实现位置
 
-- 源语法与嵌套处理：`src/lib/extensions/container-syntax.ts`
-- AST 组件节点转换：`src/lib/extensions/remark-containers.ts`
-- 站内链接解析：`src/lib/extensions/remark-wiki-links.ts`、`src/lib/wiki-links/`、`src/lib/cards/anchors.ts`
+- 源语法与 AST 节点转换：`src/lib/extensions/containers.ts`
+- 站内链接解析：`src/lib/extensions/remark-links.ts`、`src/lib/wiki-links/`、`src/lib/cards.ts`
 - 渲染组件：`src/components/mdx/blocks.tsx`（RuleCard / RuleGrid / RuleDetails）、`src/components/mdx/links.tsx`（WikiLink）
 - 构建期校验：`src/lib/wiki-links/validate.ts`
 - MDX 组件映射：`src/lib/extensions/mdx-components.tsx`
@@ -235,7 +240,7 @@ draft: false
 
 ## 草稿机制
 
-草稿过滤集中在 `src/lib/drafts/index.ts`，并只在构建内容模型时执行一次。
+草稿过滤集中在 `src/lib/drafts.ts`，并只在构建内容模型时执行一次。
 
 - `npm run dev`：`draft: true` 的页面正常出现在侧边栏、路由、搜索和翻页中，页面头部显示「草稿」标识。
 - `npm run build`：草稿页从侧边栏、路由注册、懒加载组件、MiniSearch 索引、上一页/下一页全部排除，也不会生成对应 JS chunk；直接访问草稿 URL 会渲染 404 页面。
@@ -277,11 +282,11 @@ draft: false
 
 - 左上角是页头唯一的身份区：盘蛇徽标 + 书名 + `MALICENDRE` 小字副题。
 - 书名使用衬线体、700 字重、`0.14em` 字距；`<640px` 降为 15px / `0.02em`，`<900px` 隐藏副题。
-- 徽标是单色 `currentColor` 的 inline SVG（`src/components/ui/Emblem.tsx`），随主题继承强调色；`public/favicon.svg` 是同一图形的独立副本，用 `prefers-color-scheme` 切换填充色。
+- 徽标是单色 `currentColor` 的 inline SVG（`src/components/ui/Icons.tsx`），随主题继承强调色；`public/favicon.svg` 是同一图形的独立副本，用 `prefers-color-scheme` 切换填充色。
 
 ### 本站身份的唯一来源
 
-书名、副题与站点描述集中在 `src/lib/site.ts`：
+书名与副题集中在 `src/lib/site.ts`：
 
 ```ts
 export const SITE_NAME = "于卿之殒地生长的憎恨";
@@ -378,7 +383,7 @@ export const SITE_SUBTITLE = "MALICENDRE";
 开发模式会检测 `source/` 的增删改并整页刷新；生产环境必须重新构建/部署。确认扩展名是 `.md` 或 `.mdx`，frontmatter 使用 `---` 包围。
 
 **生产构建里还能看到草稿？**  
-检查是否运行的是 `npm run build`，并确认 `draft: true` 是 YAML 布尔值。草稿过滤只允许在 `src/lib/drafts/index.ts` 中扩展。
+检查是否运行的是 `npm run build`，并确认 `draft: true` 是 YAML 布尔值。草稿过滤只允许在 `src/lib/drafts.ts` 中扩展。
 
 **中文搜索没有命中？**  
 浏览器需要支持 `Intl.Segmenter`。搜索按词切分，建议搜「先攻」「格挡」「魔域」这类关键词而不是过长整句。

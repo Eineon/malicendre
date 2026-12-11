@@ -1,9 +1,11 @@
 const WIKI_LINK = /\[\[#([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/g;
 const CARD_LINK =
-  /\[\[(?!pf:|#)([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
-const HUIJI_LINK = /\[\[pf:([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
+  /\[\[(?!pf(?:\d+)?:|#)([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
+const HUIJI_LINK =
+  /\[\[(pf1|pf2):([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
 
 export type WikiLinkKind = "heading" | "card";
+export type HuijiWikiEdition = "pf1" | "pf2";
 
 export interface WikiLinkOccurrence {
   kind: WikiLinkKind;
@@ -18,6 +20,8 @@ export interface WikiLinkOccurrence {
 }
 
 export interface HuijiWikiLinkOccurrence {
+  /** PF1e / PF2e 灰机 Wiki */
+  edition: HuijiWikiEdition;
   /** 灰机 Wiki 词条名 */
   keyword: string;
   /** 自定义显示文本；没有别名时为 undefined */
@@ -93,14 +97,16 @@ export function findHuijiWikiLinks(
 
   for (const match of text.matchAll(pattern)) {
     const raw = match[0];
-    const keyword = normalizeHeadingTarget(match[1] ?? "");
+    const edition = (match[1] ?? "pf1").toLowerCase() as HuijiWikiEdition;
+    const keyword = normalizeHeadingTarget(match[2] ?? "");
     if (!keyword) {
       continue;
     }
 
-    const label = match[2]?.trim();
+    const label = match[3]?.trim();
 
     links.push({
+      edition,
       keyword,
       label: label || undefined,
       index: match.index ?? 0,
@@ -134,12 +140,18 @@ export function stripWikiCardLinks(text: string): string {
 }
 
 /**
- * 搜索文本中把 [[pf:关键词|显示文本]] 替换为可读文字。
+ * 搜索文本中把 [[pf1:关键词|显示文本]] / [[pf2:关键词|显示文本]]
+ * 替换为可读文字。
  */
 export function stripHuijiWikiLinks(text: string): string {
   return text.replace(
     HUIJI_LINK,
-    (_match, rawKeyword: string, rawLabel?: string) => {
+    (
+      _match,
+      _edition: string,
+      rawKeyword: string,
+      rawLabel?: string,
+    ) => {
       const keyword = rawKeyword.trim();
       return rawLabel?.trim() || keyword;
     },

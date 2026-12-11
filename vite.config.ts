@@ -7,11 +7,12 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { defineConfig } from "vite";
 import { sourceExtensionsPlugin } from "./src/lib/extensions";
-import { remarkRuleContainers } from "./src/lib/extensions/remark-containers";
-import { remarkHuijiLinks } from "./src/lib/extensions/remark-huiji-links";
-import { remarkWikiLinks } from "./src/lib/extensions/remark-wiki-links";
-import { remarkPromoteDisplayMath } from "./src/lib/markdown/display-math";
-import { remarkHeadingIds } from "./src/lib/markdown/headings";
+import { remarkRuleContainers } from "./src/lib/extensions/containers";
+import { remarkInlineLinks } from "./src/lib/extensions/remark-links";
+import {
+  remarkHeadingIds,
+  remarkPromoteDisplayMath,
+} from "./src/lib/markdown";
 import { malicendreContentPlugin } from "./src/lib/routing/vite-plugin";
 
 export default defineConfig({
@@ -25,8 +26,7 @@ export default defineConfig({
         remarkPromoteDisplayMath,
         remarkDirective,
         remarkRuleContainers,
-        remarkWikiLinks,
-        remarkHuijiLinks,
+        remarkInlineLinks,
         remarkGfm,
         remarkHeadingIds,
       ],

@@ -1,17 +1,13 @@
-import type {
-  CardAnchor,
-  HeadingItem,
-  PageMeta,
-} from "../routing/types";
+import type { CardAnchor, HeadingItem, PageMeta } from "../routing/types";
 import { normalizeHeadingTarget } from "./syntax";
 
-export interface WikiLinkTarget {
+interface WikiLinkTarget {
   page: PageMeta;
   heading: HeadingItem;
   samePage: boolean;
 }
 
-export type WikiLinkResolution =
+type WikiLinkResolution =
   | { ok: true; target: WikiLinkTarget }
   | {
       ok: false;
@@ -19,7 +15,35 @@ export type WikiLinkResolution =
       candidates: WikiLinkTarget[];
     };
 
-export function normalizePathname(pathname: string): string {
+interface CardLinkTarget {
+  page: PageMeta;
+  card: CardAnchor;
+  samePage: boolean;
+}
+
+type CardLinkResolution =
+  | { ok: true; target: CardLinkTarget }
+  | {
+      ok: false;
+      reason: "missing" | "ambiguous";
+      candidates: CardLinkTarget[];
+    };
+
+interface NamedTarget<T> {
+  page: PageMeta;
+  item: T;
+  samePage: boolean;
+}
+
+type NamedResolution<T> =
+  | { ok: true; target: NamedTarget<T> }
+  | {
+      ok: false;
+      reason: "missing" | "ambiguous";
+      candidates: NamedTarget<T>[];
+    };
+
+function normalizePathname(pathname: string): string {
   let decoded = pathname;
   try {
     decoded = decodeURI(pathname);
@@ -35,19 +59,23 @@ function matchesHeading(heading: HeadingItem, target: string): boolean {
   return normalizeHeadingTarget(heading.text) === target;
 }
 
+function matchesCard(card: CardAnchor, target: string): boolean {
+  return normalizeHeadingTarget(card.title) === target;
+}
+
 /**
- * 解析 [[#标题]]：
- * 1. 当前文件内如果恰好有一个同名标题，优先使用；
- * 2. 否则在整个站点中查找唯一的同名标题；
- * 3. 找不到或出现多个候选时返回失败。
+ * 在“当前页优先、其次全站唯一匹配”的规则下查找同名目标。
  *
- * 构建期校验和浏览器端渲染共用同一套规则，避免两边行为不一致。
+ * 标题链接与卡片链接共用这一套规则，构建期校验和浏览器端渲染也共用，
+ * 避免两边行为不一致。
  */
-export function resolveWikiLink(
+function resolveNamedTarget<T>(
   pages: readonly PageMeta[],
   currentPath: string,
   rawTarget: string,
-): WikiLinkResolution {
+  itemsOf: (page: PageMeta) => readonly T[],
+  matches: (item: T, target: string) => boolean,
+): NamedResolution<T> {
   const target = normalizeHeadingTarget(rawTarget);
   const pathname = normalizePathname(currentPath);
   const currentPage = pages.find(
@@ -55,18 +83,14 @@ export function resolveWikiLink(
   );
 
   if (currentPage) {
-    const local = currentPage.headings.filter((heading) =>
-      matchesHeading(heading, target),
+    const local = itemsOf(currentPage).filter((item) =>
+      matches(item, target),
     );
 
     if (local.length === 1) {
       return {
         ok: true,
-        target: {
-          page: currentPage,
-          heading: local[0],
-          samePage: true,
-        },
+        target: { page: currentPage, item: local[0], samePage: true },
       };
     }
 
@@ -74,20 +98,20 @@ export function resolveWikiLink(
       return {
         ok: false,
         reason: "ambiguous",
-        candidates: local.map((heading) => ({
+        candidates: local.map((item) => ({
           page: currentPage,
-          heading,
+          item,
           samePage: true,
         })),
       };
     }
   }
 
-  const candidates: WikiLinkTarget[] = [];
+  const candidates: NamedTarget<T>[] = [];
   for (const page of pages) {
-    for (const heading of page.headings) {
-      if (matchesHeading(heading, target)) {
-        candidates.push({ page, heading, samePage: false });
+    for (const item of itemsOf(page)) {
+      if (matches(item, target)) {
+        candidates.push({ page, item, samePage: false });
       }
     }
   }
@@ -103,22 +127,50 @@ export function resolveWikiLink(
   };
 }
 
-export interface CardLinkTarget {
-  page: PageMeta;
-  card: CardAnchor;
-  samePage: boolean;
+function toHeadingTarget(target: NamedTarget<HeadingItem>): WikiLinkTarget {
+  return {
+    page: target.page,
+    heading: target.item,
+    samePage: target.samePage,
+  };
 }
 
-export type CardLinkResolution =
-  | { ok: true; target: CardLinkTarget }
-  | {
-      ok: false;
-      reason: "missing" | "ambiguous";
-      candidates: CardLinkTarget[];
-    };
+function toCardTarget(target: NamedTarget<CardAnchor>): CardLinkTarget {
+  return {
+    page: target.page,
+    card: target.item,
+    samePage: target.samePage,
+  };
+}
 
-function matchesCard(card: CardAnchor, target: string): boolean {
-  return normalizeHeadingTarget(card.title) === target;
+/**
+ * 解析 [[#标题]]：
+ * 1. 当前文件内如果恰好有一个同名标题，优先使用；
+ * 2. 否则在整个站点中查找唯一的同名标题；
+ * 3. 找不到或出现多个候选时返回失败。
+ */
+export function resolveWikiLink(
+  pages: readonly PageMeta[],
+  currentPath: string,
+  rawTarget: string,
+): WikiLinkResolution {
+  const result = resolveNamedTarget(
+    pages,
+    currentPath,
+    rawTarget,
+    (page) => page.headings,
+    matchesHeading,
+  );
+
+  if (result.ok) {
+    return { ok: true, target: toHeadingTarget(result.target) };
+  }
+
+  return {
+    ok: false,
+    reason: result.reason,
+    candidates: result.candidates.map(toHeadingTarget),
+  };
 }
 
 /**
@@ -132,57 +184,21 @@ export function resolveCardLink(
   currentPath: string,
   rawTarget: string,
 ): CardLinkResolution {
-  const target = normalizeHeadingTarget(rawTarget);
-  const pathname = normalizePathname(currentPath);
-  const currentPage = pages.find(
-    (page) => normalizePathname(page.path) === pathname,
+  const result = resolveNamedTarget(
+    pages,
+    currentPath,
+    rawTarget,
+    (page) => page.cards,
+    matchesCard,
   );
 
-  if (currentPage) {
-    const local = currentPage.cards.filter((card) =>
-      matchesCard(card, target),
-    );
-
-    if (local.length === 1) {
-      return {
-        ok: true,
-        target: {
-          page: currentPage,
-          card: local[0],
-          samePage: true,
-        },
-      };
-    }
-
-    if (local.length > 1) {
-      return {
-        ok: false,
-        reason: "ambiguous",
-        candidates: local.map((card) => ({
-          page: currentPage,
-          card,
-          samePage: true,
-        })),
-      };
-    }
-  }
-
-  const candidates: CardLinkTarget[] = [];
-  for (const page of pages) {
-    for (const card of page.cards) {
-      if (matchesCard(card, target)) {
-        candidates.push({ page, card, samePage: false });
-      }
-    }
-  }
-
-  if (candidates.length === 1) {
-    return { ok: true, target: candidates[0] };
+  if (result.ok) {
+    return { ok: true, target: toCardTarget(result.target) };
   }
 
   return {
     ok: false,
-    reason: candidates.length === 0 ? "missing" : "ambiguous",
-    candidates,
+    reason: result.reason,
+    candidates: result.candidates.map(toCardTarget),
   };
 }

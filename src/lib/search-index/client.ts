@@ -1,6 +1,6 @@
 import MiniSearch, { type SearchResult } from "minisearch";
 import { documents } from "virtual:malicendre-search-index";
-import type { SearchDocument } from "./types";
+import type { SearchDocument } from "./documents";
 
 const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
 

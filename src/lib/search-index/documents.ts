@@ -1,5 +1,13 @@
 import type { ScannedPage } from "../routing/scan";
-import type { SearchDocument } from "./types";
+
+export interface SearchDocument {
+  id: string;
+  path: string;
+  title: string;
+  description: string;
+  group: string;
+  text: string;
+}
 
 export function createSearchDocuments(
   pages: readonly ScannedPage[],

@@ -1,7 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
 import { pages } from "virtual:malicendre-content";
 import { resolveCardLink, resolveWikiLink } from "../../lib/wiki-links/resolve";
-import { normalizeHeadingTarget } from "../../lib/wiki-links/syntax";
+import {
+  normalizeHeadingTarget,
+  type HuijiWikiEdition,
+} from "../../lib/wiki-links/syntax";
 
 export interface WikiLinkProps {
   target: string;
@@ -104,9 +107,8 @@ export function WikiLink({ target, kind, label }: WikiLinkProps) {
   );
 }
 
-const HUIJI_WIKI_BASE = "https://pf1.huijiwiki.com/wiki/";
-
 export interface HuijiWikiLinkProps {
+  edition?: HuijiWikiEdition;
   target: string;
   label?: string;
 }
@@ -114,12 +116,18 @@ export interface HuijiWikiLinkProps {
 /**
  * 灰机 Wiki 外链。
  *
- * 关键词作为 wiki 路径段编码；自定义 label 只影响显示文本。
+ * 关键词作为 wiki 路径段编码；edition 决定 pf1 / pf2 子域；
+ * 自定义 label 只影响显示文本。
  */
-export function HuijiWikiLink({ target, label }: HuijiWikiLinkProps) {
+export function HuijiWikiLink({
+  edition = "pf1",
+  target,
+  label,
+}: HuijiWikiLinkProps) {
+  const selectedEdition = edition === "pf2" ? "pf2" : "pf1";
   const keyword = target.trim();
   const displayText = label?.trim() || keyword;
-  const href = `${HUIJI_WIKI_BASE}${encodeURIComponent(keyword)}`;
+  const href = `https://${selectedEdition}.huijiwiki.com/wiki/${encodeURIComponent(keyword)}`;
 
   return (
     <a

@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { buildCardAnchors } from "../cards/anchors";
+import { buildCardAnchors } from "../cards";
 import {
   extractHeadings,
   type MarkdownFormat,
-} from "../markdown/headings";
+} from "../markdown";
 import { extractPlainText } from "../search-index/extract";
 import {
   extractWikiLinkTargets,

@@ -1,11 +1,6 @@
 import type { Root } from "mdast";
-import remarkFrontmatter from "remark-frontmatter";
-import remarkGfm from "remark-gfm";
-import remarkMdx from "remark-mdx";
-import remarkParse from "remark-parse";
-import { unified } from "unified";
 import { visit } from "unist-util-visit";
-import type { MarkdownFormat } from "../markdown/headings";
+import { createMarkdownProcessor, type MarkdownFormat } from "../markdown";
 import { findAllWikiLinks, type WikiLinkKind } from "./syntax";
 
 export interface WikiLinkReference {
@@ -14,17 +9,8 @@ export interface WikiLinkReference {
   line: number;
 }
 
-function createProcessor(format: MarkdownFormat) {
-  const base = unified()
-    .use(remarkParse)
-    .use(remarkFrontmatter, ["yaml"])
-    .use(remarkGfm);
-
-  return format === "mdx" ? base.use(remarkMdx) : base;
-}
-
-const mdProcessor = createProcessor("md");
-const mdxProcessor = createProcessor("mdx");
+const mdProcessor = createMarkdownProcessor("md");
+const mdxProcessor = createMarkdownProcessor("mdx");
 
 /**
  * 从正文文本节点中抽取 [[#标题]] 与 [[卡片标题]]，跳过代码、链接与标题中的文本。

@@ -1,11 +1,41 @@
 import GithubSlugger from "github-slugger";
-import type { CardAnchor } from "../routing/types";
-import { parseCardHeader } from "./header";
+import type { CardAnchor } from "./routing/types";
+
+interface CardHeader {
+  title: string;
+  tags: string[];
+}
+
+/**
+ * 解析 :::card 声明行的标题与标记。
+ *
+ * 标记写在标题末尾，例如：
+ *   :::card 元素之拳 [战斗]
+ *   :::card 麒麟势 [战斗] [流派]
+ * 只把末尾连续的 [标签] 识别为标记，标题中间的方括号保持原样。
+ */
+export function parseCardHeader(raw: string): CardHeader {
+  let rest = raw.trim();
+  const tags: string[] = [];
+  const trailingTag = /\[([^\[\]]+)\]\s*$/;
+
+  while (rest) {
+    const match = rest.match(trailingTag);
+    if (!match) {
+      break;
+    }
+
+    tags.unshift(match[1].trim());
+    rest = rest.slice(0, match.index).trim();
+  }
+
+  return { title: rest, tags };
+}
 
 const CARD_OPEN = /^:::\s*card(?:\s+(.*?))?\s*$/i;
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
 
-export interface CardTitle {
+interface CardTitle {
   title: string;
   line: number;
 }
@@ -17,7 +47,7 @@ export interface CardTitle {
  * sourceExtensions 转换的原始 Markdown；按容器语法同样的行首规则
  * 扫描即可保证与渲染阶段顺序一致。
  */
-export function collectCardTitles(markdown: string): CardTitle[] {
+function collectCardTitles(markdown: string): CardTitle[] {
   const lines = markdown.split(/\r?\n/);
   const cards: CardTitle[] = [];
   let fence: string | null = null;

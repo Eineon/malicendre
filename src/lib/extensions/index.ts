@@ -1,9 +1,9 @@
 import matter from "gray-matter";
 import type { Plugin } from "vite";
 import { escapeHuijiLinkColons } from "../wiki-links/protect";
-import { transformRuleContainers } from "./container-syntax";
+import { transformRuleContainers } from "./containers";
 
-export interface SourceExtension {
+interface SourceExtension {
   name: string;
   transform: (markdown: string, fileName: string) => string;
 }
@@ -16,7 +16,7 @@ export interface SourceExtension {
  * 注册对应的渲染组件。构建插件、搜索索引和 TOC 都会看到转换后的
  * 同一种内容形态。
  */
-export const sourceExtensions: SourceExtension[] = [
+const sourceExtensions: SourceExtension[] = [
   {
     name: "containers",
     transform: transformRuleContainers,
@@ -27,7 +27,7 @@ export const sourceExtensions: SourceExtension[] = [
   },
 ];
 
-export function applySourceExtensions(
+function applySourceExtensions(
   markdown: string,
   fileName: string,
 ): string {
@@ -37,7 +37,7 @@ export function applySourceExtensions(
   );
 }
 
-export function isMarkdownFile(fileName: string): boolean {
+function isMarkdownFile(fileName: string): boolean {
   return /\.(md|mdx)$/i.test(fileName);
 }
 
@@ -45,7 +45,7 @@ export function isMarkdownFile(fileName: string): boolean {
  * 在 MDX 编译之前处理 :::card 等源文件扩展。
  *
  * 这里只把源文本转换为 remark-directive 语法，并去掉 frontmatter；
- * 真正的组件节点由 remark-containers.ts 在 AST 层生成。
+ * 真正的组件节点由 containers.ts 在 AST 层生成。
  */
 export function sourceExtensionsPlugin(): Plugin {
   return {

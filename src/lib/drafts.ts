@@ -6,7 +6,7 @@
  */
 export type BuildMode = "development" | "production";
 
-export function isPageVisible(
+function isPageVisible(
   page: Pick<{ draft: boolean }, "draft">,
   mode: BuildMode,
 ): boolean {

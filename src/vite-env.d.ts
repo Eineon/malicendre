@@ -14,7 +14,7 @@ declare module "virtual:malicendre-content" {
 }
 
 declare module "virtual:malicendre-search-index" {
-  import type { SearchDocument } from "./lib/search-index/types";
+  import type { SearchDocument } from "./lib/search-index/documents";
 
   export const documents: SearchDocument[];
 }

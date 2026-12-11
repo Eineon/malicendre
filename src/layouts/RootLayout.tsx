@@ -6,8 +6,7 @@ import {
   SidebarNav,
 } from "../components/navigation/SidebarNav";
 import { SearchDialog } from "../components/ui/SearchDialog";
-import { MenuIcon, SearchIcon } from "../components/ui/Icons";
-import { Emblem } from "../components/ui/Emblem";
+import { Emblem, MenuIcon, SearchIcon } from "../components/ui/Icons";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { flattenPages } from "../lib/routing/nav";
 import { SITE_NAME, SITE_SUBTITLE } from "../lib/site";
@@ -23,17 +22,6 @@ export function RootLayout() {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!mobileNavOpen) {
-      return;
-    }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [mobileNavOpen]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
