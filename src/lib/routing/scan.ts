@@ -1,26 +1,42 @@
 import fs from "node:fs";
 import path from "node:path";
+import GithubSlugger from "github-slugger";
 import matter from "gray-matter";
-import { buildCardAnchors } from "../cards";
+import { cardAnchorId } from "../cards";
+import {
+  isClassPageDirectory,
+  pageTitleAnchorId,
+} from "../class-page";
+import {
+  featureAnchorId,
+  parseFeatureArguments,
+  parsePowerArguments,
+  parsePowerGroupArguments,
+  powerAnchorId,
+  powerGroupAnchorId,
+} from "../features";
 import {
   extractHeadings,
   type MarkdownFormat,
 } from "../markdown";
+import { parseReferenceHeader } from "../reference-title";
 import { extractPlainText } from "../search-index/extract";
 import {
-  extractWikiLinkTargets,
-  type WikiLinkReference,
-} from "../wiki-links/extract";
+  extractReferenceTargets,
+  type ExtractedReference,
+} from "../references/extract";
 import type {
+  PageLayout,
   PageMeta,
+  ReferenceAnchor,
   SourceGroup,
 } from "./types";
 
 export interface ScannedPage extends PageMeta {
   /** 仅在构建期使用，不会进入浏览器端页面元数据模块 */
   text: string;
-  /** 构建期 Wiki 链接校验数据，不会进入浏览器端 */
-  wikiLinks: WikiLinkReference[];
+  /** 构建期引用校验数据，不会进入浏览器端 */
+  references: ExtractedReference[];
 }
 
 export interface ScanResult {
@@ -30,6 +46,96 @@ export interface ScanResult {
 
 const MARKDOWN_EXTENSION = /\.(md|mdx)$/i;
 const NUMERIC_PREFIX = /^(\d+)[\s._-]+/;
+const ANCHORED_CONTAINER_OPEN =
+  /^[ \t]*:{3,}\s*(card|feature|power-group|power)(?:\s+(.*))?$/i;
+const FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
+
+/** 单遍收集 card / feature / power-group / power 锚点，共享 slugger 以对齐渲染阶段。 */
+function collectContainerAnchors(markdown: string): ReferenceAnchor[] {
+  const lines = markdown.split(/\r?\n/);
+  const anchors: ReferenceAnchor[] = [];
+  const slugger = new GithubSlugger();
+  let fence: string | null = null;
+
+  for (const [index, line] of lines.entries()) {
+    if (fence) {
+      const closingFence = new RegExp(
+        `^\\s*${fence[0] === "`" ? "`" : "~"}{${fence.length},}\\s*$`,
+      );
+      if (closingFence.test(line)) {
+        fence = null;
+      }
+      continue;
+    }
+
+    const fenceMatch = line.match(FENCE_OPEN);
+    if (fenceMatch) {
+      fence = fenceMatch[1];
+      continue;
+    }
+
+    const match = line.match(ANCHORED_CONTAINER_OPEN);
+    if (!match) {
+      continue;
+    }
+
+    const kind = match[1].toLowerCase() as
+      | "card"
+      | "feature"
+      | "power-group"
+      | "power";
+    const rawArguments = match[2] ?? "";
+
+    if (kind === "card") {
+      const { title, anchorText } = parseReferenceHeader(rawArguments);
+      if (title) {
+        anchors.push({
+          id: cardAnchorId(anchorText, slugger),
+          title,
+          anchorText,
+          order: index + 1,
+          kind: "card",
+        });
+      }
+      continue;
+    }
+
+    if (kind === "feature") {
+      const { title, anchorText } = parseFeatureArguments(rawArguments);
+      anchors.push({
+        id: featureAnchorId(anchorText, slugger),
+        title,
+        anchorText,
+        order: index + 1,
+        kind: "feature",
+      });
+      continue;
+    }
+
+    if (kind === "power-group") {
+      const { title, anchorText } = parsePowerGroupArguments(rawArguments);
+      anchors.push({
+        id: powerGroupAnchorId(anchorText, slugger),
+        title,
+        anchorText,
+        order: index + 1,
+        kind: "power-group",
+      });
+      continue;
+    }
+
+    const { title, anchorText } = parsePowerArguments(rawArguments);
+    anchors.push({
+      id: powerAnchorId(anchorText, slugger),
+      title,
+      anchorText,
+      order: index + 1,
+      kind: "power",
+    });
+  }
+
+  return anchors;
+}
 
 function toPosix(value: string): string {
   return value.split(path.sep).join("/");
@@ -131,6 +237,23 @@ function readPage(
       ? data.order
       : 999;
   const draft = data.draft === true;
+  const layout: PageLayout = isClassPageDirectory(relativeDir)
+    ? "class"
+    : "standard";
+  const anchors: ReferenceAnchor[] = [
+    ...(layout === "class"
+      ? [
+          {
+            id: pageTitleAnchorId(title),
+            title,
+            anchorText: title,
+            order: 0,
+            kind: "page-title" as const,
+          },
+        ]
+      : []),
+    ...collectContainerAnchors(parsed.content),
+  ];
 
   return {
     id,
@@ -140,12 +263,13 @@ function readPage(
     description,
     order,
     draft,
+    layout,
     groupId: relativeDir,
     groupTitle: group?.title ?? "",
     headings: extractHeadings(parsed.content, format),
-    cards: buildCardAnchors(parsed.content),
+    anchors,
     text: extractPlainText(parsed.content, format),
-    wikiLinks: extractWikiLinkTargets(parsed.content, format),
+    references: extractReferenceTargets(parsed.content, format),
   };
 }
 
@@ -218,10 +342,11 @@ export function toPageMeta(page: ScannedPage): PageMeta {
     description: page.description,
     order: page.order,
     draft: page.draft,
+    layout: page.layout,
     groupId: page.groupId,
     groupTitle: page.groupTitle,
     headings: page.headings,
-    cards: page.cards,
+    anchors: page.anchors,
   };
 }
 

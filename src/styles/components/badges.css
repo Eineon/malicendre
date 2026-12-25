@@ -1,0 +1,143 @@
+/* ==========================================================
+ * 徽章、行内代码、草稿标记与引用链接
+ * ========================================================== */
+
+.draft-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--accent-bright);
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+/* —— 行内代码 —— */
+.article-prose :not(pre) > code {
+  padding: 0.08em 0.4em;
+  border: 1px solid var(--code-inline-border);
+  border-radius: var(--code-inline-radius);
+  background: var(--code-inline-bg);
+  color: var(--code-inline-fg);
+  font-family: var(--font-code-inline);
+  font-size: 0.88em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* —— 引用断链与灰机 Wiki 外链图标 —— */
+.article-prose .reference-link--broken {
+  color: var(--fg-muted);
+  text-decoration: underline dotted var(--accent-bright);
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+.huiji-wiki-link-icon {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.22em;
+  opacity: 0.78;
+  vertical-align: -0.06em;
+}
+
+/* —— 行内数值单位徽章（金属铭牌质感） —— */
+.unit-badge {
+  --unit-bg: var(--surface);
+  --unit-border: var(--border-strong);
+  --unit-fg: var(--fg);
+  --unit-unit-fg: var(--unit-fg);
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0.12em;
+  padding: 0.04em 0.48em;
+  border: 1px solid var(--unit-border);
+  border-radius: var(--radius-xs);
+  background: var(--unit-bg);
+  color: var(--unit-fg);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.56;
+  white-space: nowrap;
+}
+
+.unit-badge-value {
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.unit-badge-unit {
+  color: var(--unit-unit-fg);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  opacity: 0.78;
+}
+
+/* plain / prefix：无底框鎏金数值骨架 */
+.unit-badge--plain,
+.unit-badge--prefix {
+  --unit-fg: var(--unit-plain-fg);
+  --unit-unit-fg: var(--unit-plain-unit-fg);
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.95em;
+  font-weight: 500;
+  line-height: inherit;
+}
+
+.unit-badge--plain .unit-badge-value,
+.unit-badge--prefix .unit-badge-value {
+  color: var(--unit-fg);
+  font-family: var(--font-mono);
+  font-size: 1.02em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.unit-badge--plain .unit-badge-unit,
+.unit-badge--prefix .unit-badge-unit {
+  color: var(--unit-unit-fg);
+  font-family: var(--font-sans);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+.unit-badge--prefix .unit-badge-value {
+  margin-right: 0;
+}
+
+.unit-badge--prefix .unit-badge-unit {
+  margin-right: 2px;
+}
+
+.unit-badge--amber { --unit-bg: var(--unit-amber-bg); --unit-border: var(--unit-amber-border); --unit-fg: var(--unit-amber-fg); }
+.unit-badge--blue { --unit-bg: var(--unit-blue-bg); --unit-border: var(--unit-blue-border); --unit-fg: var(--unit-blue-fg); }
+.unit-badge--emerald { --unit-bg: var(--unit-emerald-bg); --unit-border: var(--unit-emerald-border); --unit-fg: var(--unit-emerald-fg); }
+.unit-badge--rose { --unit-bg: var(--unit-rose-bg); --unit-border: var(--unit-rose-border); --unit-fg: var(--unit-rose-fg); }
+.unit-badge--violet { --unit-bg: var(--unit-violet-bg); --unit-border: var(--unit-violet-border); --unit-fg: var(--unit-violet-fg); }
+.unit-badge--cyan { --unit-bg: var(--unit-cyan-bg); --unit-border: var(--unit-cyan-border); --unit-fg: var(--unit-cyan-fg); }
+.unit-badge--orange { --unit-bg: var(--unit-orange-bg); --unit-border: var(--unit-orange-border); --unit-fg: var(--unit-orange-fg); }
+.unit-badge--red { --unit-bg: var(--unit-red-bg); --unit-border: var(--unit-red-border); --unit-fg: var(--unit-red-fg); }
+.unit-badge--green { --unit-bg: var(--unit-green-bg); --unit-border: var(--unit-green-border); --unit-fg: var(--unit-green-fg); }
+.unit-badge--slate { --unit-bg: var(--unit-slate-bg); --unit-border: var(--unit-slate-border); --unit-fg: var(--unit-slate-fg); }
+
+.unit-badge--colored {
+  --unit-unit-fg: var(--unit-fg);
+}

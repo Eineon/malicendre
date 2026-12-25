@@ -19,6 +19,9 @@ dist
 *.tmpdir
 test-results
 
+# 本地 AI 协作说明
+/AGENTS.md
+
 # 系统与编辑器杂项
 .DS_Store
 Thumbs.db

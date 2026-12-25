@@ -1,0 +1,142 @@
+/* ==========================================================
+ * 剧场书签式标签页（底边鎏金滑动指示线）
+ * ========================================================== */
+
+.rule-tabs {
+  margin: 1.65rem 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+.rule-tabs-bar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-hover), var(--surface));
+  -webkit-overflow-scrolling: touch;
+}
+
+.rule-tabs-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  min-width: 100%;
+  padding: 4px 0 0;
+}
+
+/* 滑动指示线：改为底部绯红→鎏金舞台高光线 */
+.rule-tabs-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  height: 2px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--accent-bright), var(--gold-bright));
+  box-shadow: 0 0 10px var(--accent-glow);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition:
+    transform 280ms var(--ease-stage),
+    width 280ms var(--ease-stage),
+    opacity 160ms ease;
+}
+
+.rule-tabs-indicator[data-ready="true"] {
+  opacity: 1;
+}
+
+.rule-tab-button {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  appearance: none;
+  padding: 10px 14px 11px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.rule-tab-button:hover {
+  color: var(--fg);
+}
+
+.rule-tab-button.is-active {
+  color: var(--gold-bright);
+}
+
+:root:not(.dark) .rule-tab-button.is-active {
+  color: var(--accent-strong);
+}
+
+.rule-tab-button:focus-visible {
+  outline-offset: -2px;
+}
+
+.rule-tabs-panels {
+  overflow: hidden;
+  transition: height 260ms var(--ease-stage);
+}
+
+.rule-tab-panel {
+  display: flow-root;
+  padding: 18px 22px 20px;
+}
+
+.rule-tab-panel[hidden] {
+  display: none;
+}
+
+.rule-tab-panel.is-active[data-direction="right"] {
+  animation: rule-tab-in-right 240ms var(--ease-stage) both;
+}
+
+.rule-tab-panel.is-active[data-direction="left"] {
+  animation: rule-tab-in-left 240ms var(--ease-stage) both;
+}
+
+/* 卡片内部紧凑模式 */
+.rule-card .rule-tabs {
+  margin: 0.85rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.rule-card .rule-tabs:first-child {
+  margin-top: 0;
+}
+
+.rule-card .rule-tabs:last-child {
+  margin-bottom: 0;
+}
+
+.rule-card .rule-tabs-bar {
+  padding: 0;
+  background: transparent;
+}
+
+.rule-card .rule-tab-button {
+  padding: 6px 12px 8px;
+  font-size: 0.85rem;
+}
+
+.rule-card .rule-tab-panel {
+  padding: 14px 0 0;
+}

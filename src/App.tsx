@@ -24,6 +24,30 @@ function ScrollManager() {
           return;
         }
 
+        // 标题可能在未激活的标签页中；先切换到所有包含它的标签页。
+        const panels: HTMLElement[] = [];
+        let panel = target.closest<HTMLElement>('[role="tabpanel"]');
+        while (panel) {
+          panels.unshift(panel);
+          panel =
+            panel.parentElement?.closest<HTMLElement>('[role="tabpanel"]') ??
+            null;
+        }
+
+        for (const currentPanel of panels) {
+          if (!currentPanel.hidden) {
+            continue;
+          }
+
+          const tab = Array.from(
+            document.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          ).find(
+            (button) =>
+              button.getAttribute("aria-controls") === currentPanel.id,
+          );
+          tab?.click();
+        }
+
         // 标题可能在折叠的 :::details 中；先展开所有祖先 details，
         // 再滚动，否则会停在一个不可见的标题位置。
         let details = target.closest("details");

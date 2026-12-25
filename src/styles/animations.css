@@ -1,0 +1,203 @@
+/* ==========================================================
+ * 舞台剧动效系统（Stage Animations）
+ * 仅驱动 transform / opacity / clip-path，保证 60fps 流畅度
+ * ========================================================== */
+
+@keyframes stage-curtain-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stage-rule-draw {
+  from {
+    opacity: 0;
+    transform: scaleX(0.08);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes stage-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes stage-drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes stage-dialog-in {
+  from {
+    opacity: 0.9;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stage-icon-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-48deg) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes stage-emblem-breathe {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(207, 169, 104, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(207, 169, 104, 0.35));
+  }
+}
+
+@keyframes stage-star-glint {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes stage-sheen-sweep {
+  from {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(230%) skewX(-18deg);
+  }
+}
+
+@keyframes stage-dust-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12vh, 0) scale(0.6);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.66;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 18px), -108vh, 0) scale(1.15);
+  }
+}
+
+@keyframes rule-tab-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rule-tab-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* —— View Transition 圆形追光主题切换 —— */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* —— 舞台金粉 / 绯红花瓣余烬微尘层 —— */
+.stage-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.stage-mote {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x, 50%);
+  width: var(--size, 3px);
+  height: var(--size, 3px);
+  border-radius: 999px;
+  background: var(--dust-color);
+  box-shadow: 0 0 10px var(--dust-color);
+  opacity: 0;
+  animation: stage-dust-drift var(--dur, 20s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.stage-mote--petal {
+  width: var(--size, 6px);
+  height: calc(var(--size, 6px) * 0.58);
+  border-radius: 65% 15% 65% 15%;
+  background: var(--dust-crimson);
+  box-shadow: 0 0 8px var(--dust-crimson);
+}
+
+/* —— 无障碍降级 —— */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .stage-atmosphere {
+    display: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

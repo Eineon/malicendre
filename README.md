@@ -1,82 +1,109 @@
 # 于卿之殒地生长的憎恨
 
-从 `source/` 下的 Markdown 文件树自动构建的规则书网站。侧边栏、路由、TOC、上一页/下一页和搜索索引都在构建时生成，不维护手写导航表。
+**MALICENDRE** 是一套面向中文 **Pathfinder 1e** 房规的静态规则书网站。所有规则正文都保存在 `source/` 目录下；侧边栏、路由、页内目录、上一页 / 下一页和全文搜索都会在构建时自动生成，维护时只需专注写 Markdown。
 
-书名「于卿之殒地生长的憎恨」，工程代号 `MALICENDRE`（页头小字副题，仅作识别用）。
+- **视觉风格**：支持深色（绯红丝绒 × 做旧鎏金）与浅色（象牙剧目单 × 古铜）双主题，首次访问默认深色。
+- **技术栈**：React 19、React Router 7、TypeScript 5、Vite 7、MDX 3、Tailwind CSS 3、MiniSearch 7，部署于 Cloudflare Workers。
 
-技术栈：React + Vite + TypeScript、MDX（`@mdx-js/rollup`）、Tailwind CSS + `@tailwindcss/typography`、MiniSearch + `Intl.Segmenter`。
+---
 
-当前内容为 **4 个文件、0 个子文件夹**：
+## 当前内容一览
 
-```text
-source/
-  0-索引.md         7 KB
-  1-基础规则.md    58 KB
-  2-扩展规则.md    54 KB
-  3-追加资源.md     1 KB
-```
+当前共收录 **4 个顶层规则页** 与 **12 个职业页**（全部为 `draft: false`）。根路径 `/` 自动跳转到「索引」，职业页位于 `source/职业/` 下并自动使用独立的职业页布局。
+
+### 顶层规则页
+
+| 文件 | 路由 | 内容 |
+| --- | --- | --- |
+| `source/0-索引.md` | `/索引` | 启用规则概览、章节导航、高频速查、建卡流程与升级路标 |
+| `source/1-基础规则.md` | `/基础规则` | 规则与资源限制、创建角色、核心机制、职业与装备 |
+| `source/2-扩展规则.md` | `/扩展规则` | 变奏者、混融源流、誓缚、狙击与真语魔法 |
+| `source/3-追加资源.md` | `/追加资源` | 追加专长（一般 / 战斗 / 魔域）与追加天赋（武域 / 魔域） |
+
+### 职业页
+
+| 文件 | 路由 | 简介 |
+| --- | --- | --- |
+| `source/职业/调查员.md` | `/职业/调查员` | 基础职业 |
+| `source/职业/浪客.md` | `/职业/浪客` | 枪手 + 游荡剑客合并职业 |
+| `source/职业/灵师.md` | `/职业/灵师` | 女巫 + 萨满合并职业 |
+| `source/职业/骑将.md` | `/职业/骑将` | 骑士 + 武士合并职业 |
+| `source/职业/神卫.md` | `/职业/神卫` | 圣武士 + 反圣武士合并职业 |
+| `source/职业/侠客.md` | `/职业/侠客` | 基础职业 |
+| `source/职业/先知.md` | `/职业/先知` | 基础职业 |
+| `source/职业/吟游诗人.md` | `/职业/吟游诗人` | 基础职业 |
+| `source/职业/游荡者.md` | `/职业/游荡者` | 盗贼 + 忍者合并职业 |
+| `source/职业/游侠.md` | `/职业/游侠` | 游侠 + 杀手 + 猎人合并职业 |
+| `source/职业/战士.md` | `/职业/战士` | 基础职业 |
+| `source/职业/执行者.md` | `/职业/执行者` | 审判者 + 战斗祭司合并职业 |
 
 ---
 
 ## 快速开始
 
-要求 Node.js `^20.19.0` 或 `>=22.12.0`（仓库带 `.nvmrc` / `.node-version`，值为 22）。
+环境要求：**Node.js `^20.19.0` 或 `>=22.12.0`**（仓库提供 `.nvmrc` / `.node-version`，值为 `22`）。
 
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:5173
-npm run build      # 类型检查 + 生产构建，输出 dist/
-npm run preview    # 本地预览 dist，http://127.0.0.1:4173
+npm run dev        # 启动本地开发服务器：http://127.0.0.1:5173
+npm run build      # 类型检查并构建到 dist/
+npm run preview    # 本地预览构建产物：http://127.0.0.1:4173
 ```
+
+其他常用命令：
+
+```bash
+npm run typecheck    # 仅运行 TypeScript 类型检查
+npm run fonts:check  # 检查自托管字体子集是否覆盖当前文本
+npm run fonts:build  # 强制重建字体子集
+```
+
+> **关于字体**：站点使用自托管可变字体子集（Cinzel、Cormorant Garamond、Noto Sans SC、Noto Serif SC、JetBrains Mono）。`npm run dev` 与 `npm run build` 会自动检测新增字符并重建子集；如果环境中需要首次生成字体，请安装 Python 依赖（`pip install -r scripts/requirements-fonts.txt`）并保持联网。字体许可副本位于 `public/fonts/licenses/`。
 
 ---
 
-## 目录结构
+## 项目结构
 
 ```text
-index.html                     站点标题、描述、首屏主题脚本
-public/
-  favicon.svg                  盘蛇徽标（随系统深浅色切换填充色）
-source/                        规则正文，站点唯一的内容来源
+source/                    规则正文（唯一内容源）
+  职业/                    职业页，自动启用独立职业页布局
+scripts/                   字体覆盖检查、WOFF2 子集生成与 Vite 自动重建插件
+public/fonts/licenses/     自托管字体的 OFL 许可副本
 src/
-  components/
-    mdx/                       MDX 渲染组件（容器、表格、站内/外链）
-    navigation/                侧边栏与目录（桌面 + 移动端）
-    ui/                        通用 UI（徽标、图标、主题、搜索对话框）
-  layouts/                     站点外壳
+  components/              MDX 内容组件、导航、搜索与通用 UI
+  layouts/ pages/          站点外壳与文档页
   lib/
-    routing/                   文件系统扫描、导航树、虚拟模块插件
-    search-index/              构建期纯文本索引 + 浏览器端 MiniSearch
-    wiki-links/                链接语法、抽取、解析与构建期校验
-    extensions/                扩展语法与 MDX 组件注册表
-    cards.ts                   卡片标题解析与锚点生成
-    markdown.ts                Markdown/MDX 解析器、标题与公式插件
-    drafts.ts                  草稿过滤唯一入口
-    site.ts                    书名与副题的唯一来源
-  pages/
-  styles/global.css
-vite.config.ts
-wrangler.jsonc                 Cloudflare Workers 部署配置（含 SPA 回退）
+    routing/               源文件扫描、导航与虚拟内容模块
+    extensions/            容器、站内引用、单位徽章等语法插件
+    references/            交叉引用抽取、解析、保护与构建期校验
+    search-index/          构建期纯文本抽取与 MiniSearch 客户端
+    features.ts            职业特性与能力组的属性、等级及锚点规则
+    markdown.ts            共享 Markdown 解析、标题锚点与公式处理
+    theme.ts / drafts.ts   主题偏好与草稿过滤
+  styles/                  设计令牌、基础排版、动效与组件样式
+  assets/fonts/            自动生成的 WOFF2 子集与覆盖清单
+vite.config.ts             构建配置（字体、内容模型与 MDX 插件）
+wrangler.jsonc             Cloudflare Workers 配置（含 SPA 回退）
 ```
 
-四个页面对应：
-
-| 文件 | 页面 | 路由 | 内容 |
-| --- | --- | --- | --- |
-| `source/0-索引.md` | 索引 | `/索引` | 全书目录、高频速查、建卡流程与升级节点 |
-| `source/1-基础规则.md` | 基础规则 | `/基础规则` | 启用/禁用资源、限制资源、专长改革、生物、创建角色、核心机制、职业 |
-| `source/2-扩展规则.md` | 扩展规则 | `/扩展规则` | 变奏者、混融源流、誓缚、狙击 |
-| `source/3-追加资源.md` | 追加资源 | `/追加资源` | 追加专长、魔域专长 |
-
-根路径 `/` 自动跳转到第一页「索引」。侧边栏扁平显示 4 项，上一页/下一页按 `order` 串联。
+`source/` 是日常唯一需要维护的内容目录；`src/assets/fonts/`（含覆盖清单 `subset-coverage.json`）与 `src/styles/fonts.css` 由字体脚本生成，不要手改。
 
 ---
 
-## 内容维护
+## 阅读体验
 
-### 页面 frontmatter
+- **全文搜索**：按 `Ctrl + K`（macOS 为 `Cmd + K`）打开搜索框，支持中文分词、方向键选择、`Enter` 跳转与 `Esc` 关闭；标题与摘要参与加权匹配，结果按页面展示标题、分组与正文命中片段。
+- **双主题切换**：右上角按钮随时在深色与浅色间切换，偏好会保存在浏览器本地；首次访问默认深色。支持 View Transitions 的浏览器会播放从按钮展开的追光转场，并遵循系统的“减少动态效果”设置。
+- **智能目录与锚点**：桌面端右侧提供当前页目录并按滚动位置高亮，移动端提供可折叠目录与抽屉导航。跳转到位于折叠区或未激活标签页中的锚点时，页面会自动展开对应区块或切换标签页再滚动到位。
+- **数学公式与代码高亮**：支持 KaTeX 行内/块级公式，以及常见代码块语法高亮。
 
-每个 `.md` / `.mdx` 页面顶部必须有：
+---
+
+## 写作与维护指南
+
+### Frontmatter 与草稿
+
+每个 `.md` / `.mdx` 页面顶部都需要 YAML frontmatter：
 
 ```yaml
 ---
@@ -87,122 +114,203 @@ draft: false
 ---
 ```
 
-页面标题自动渲染为页面里唯一的 `<h1>`。正文标题使用 `##`（章）和 `###`（节），章节编号保留在标题文本里：
+- `title` 会自动渲染为页面里唯一的 `<h1>`，正文标题请从 `##` 开始使用。
+- `draft: true` 表示草稿：
+  - 本地 `npm run dev` 时正常可见，并带有「草稿」标识；
+  - 生产 `npm run build` 时会自动从侧边栏、路由、搜索和翻页中排除，直接访问对应 URL 会显示 404。
 
-```markdown
-## 规则
+### 文件路径与路由
 
-### 爪牙
-```
+文件路径会自动生成 URL，开头用于排序的数字前缀（如 `1-`、`2-`）会从路径中去掉：
 
-### 路由
-
-文件路径自动生成路由，文件名开头的数字前缀会从 URL 中移除：
-
-| 文件 | 路由 |
-| --- | --- |
-| `source/1-基础规则.md` | `/基础规则` |
-| `source/2-扩展规则.md` | `/扩展规则` |
-
-新增页面时：
-
-- 直接放进 `source/` 根目录，路由为 `/<文件名去数字前缀>`；
-- 如需重新分组，放进 `source/<分组>/`，可选 `_meta.json` 设置分组名与顺序；
-- 不需要改 `src/` 里的任何路由配置。
+- `source/1-基础规则.md` → `/基础规则`
+- `source/职业/游侠.md` → `/职业/游侠`
+- 新增普通页面时，直接放进 `source/` 根目录即可；
+- 需要新分组时，创建 `source/<分组>/`，可选放一个 `_meta.json` 设置分组标题和顺序：
+  ```json
+  {
+    "title": "扩展设定",
+    "order": 4
+  }
+  ```
 
 ---
 
-## 扩展语法与 Markdown 支持
+## 规则书扩展语法
 
-### 卡片容器
+除了标准 GFM Markdown（表格、列表、引用、删除线、代码块等），正文还支持以下专属写法。容器支持按需嵌套，例如 `:::details` 里放 `:::grid`，`:::grid` 里放 `:::card`，`:::card` 里放 `::::tabs` 或 `:::timeline`。
 
-```markdown
-:::card 标题（可省略）
-卡片内容，支持 **强调**、`行内代码`、列表等普通 Markdown。
-:::
-```
-
-### 卡片标记
-
-在 `:::card` 标题末尾追加 `[标记]`，可以写多个：
+### 卡片与标记
 
 ```markdown
-:::card 元素之拳 [战斗]
-……
-:::
-
 :::card 麒麟势 [战斗] [流派]
-……
+卡片正文，支持 **加粗**、`行内代码`、列表等 Markdown。
 :::
 ```
 
-标记会渲染成标题右侧的小胶囊；只解析标题末尾连续的 `[标记]`，正文里的 `[功能]`、`[打击]` 等用法保持原样。卡片标题本身仍是 `[[标题]]` 链接的目标。
+- 标题可省略。
+- 标题末尾连续的 `[标记]` 会渲染为右侧胶囊；正文中的 `[...]` 不受影响。
+- 末尾的 `[EX]`、`[SU]`、`[SP]` 会自动渲染为古铜金 / 青蓝 / 绛红印章标签，且不参与 `[[名称]]` 链接匹配。
 
-### 多栏网格容器
-
-`:::grid` 的列数可省略，默认 2 列，支持 1–6 列：
+### 多栏网格
 
 ```markdown
 :::grid 2
-:::card 左侧卡片
-左侧内容
+:::card 左侧内容
+……
 :::
-:::card 右侧卡片
-右侧内容
+:::card 右侧内容
+……
 :::
 :::
 ```
 
-桌面端按指定列数并排，卡片等高；`<768px` 时自动回退为单列。内部支持嵌套 `:::card`、`:::details`。
+列数可省略（默认 `2`，支持 `1–6` 列）；窄屏（`<768px`）自动回退为单列。
 
-### 可折叠详情容器
+### 可折叠详情
 
 ```markdown
 :::details 通用增量与偏移量计算公式
-这里支持完整 Markdown：标题、列表、表格、公式、卡片等。
+这里支持完整 Markdown：列表、表格、公式、卡片等。
 :::
 ```
 
-使用原生 `<details>/<summary>`，默认折叠。样式与卡片一致。
+默认折叠，使用浏览器原生 `<details>/<summary>`，完整支持键盘操作。
 
-### 站内标题链接
+### 标签页
 
-用 `[[#标题]]` 跳转到当前页面或其它页面的 h2 / h3 / h4 标题，或用 `[[#标题|显示文字]]` 自定义链接文字：
-
-```markdown
-同页跳转：[[#爪牙]]
-跨文件跳转：[[#混融源流]]
-别名显示：[[#技能|技能整合表]]
-```
-
-解析规则：
-
-1. 先在当前页面查找同名标题；
-2. 当前页没有时，在全站可见页面中查找；只有唯一匹配才跨文件跳转；
-3. 找不到，或同名标题出现多次时：开发模式在终端警告，生产构建直接失败；
-4. 链接文字默认显示目标标题，写了 `|` 时显示别名；所属页面和完整上下文放在 `<a>` 的 `title` 属性里；
-5. 如果目标标题在折叠的 `:::details` 内，跳转时会自动展开再滚动。
-
-匹配的是标题的纯文本，不含 Markdown 标记；如果标题里带编号，链接里也要写完整编号。链接可以出现在卡片、网格和详情容器内部。
-
-### 卡片标题链接
-
-用 `[[卡片标题]]` 跳转到 `:::card` 容器的标题，同样支持 `[[卡片标题|显示文字]]`：
+外层使用至少四个冒号 `::::tabs`，内层使用三个冒号 `:::tab`：
 
 ```markdown
-[[灵能兼修]]
-[[破坏之爪|破坏之爪专长]]
+::::tabs
+:::tab 面板一
+面板一的内容……
+:::
+
+:::tab 面板二
+面板二的内容……
+:::
+::::
 ```
 
-- 只在带标题的 `:::card` 中匹配，`:title` 后的纯文本即目标；
-- 解析顺序与标题链接一致：当前页优先，其次全站唯一匹配；
-- 卡片锚点 id 为 `card-<标题>`（同页重名时依次加 `-1`、`-2`），跳转时按 `scroll-margin-top` 避开页头；
-- 卡片在折叠的 `:::details` 内时，同样会自动展开再滚动；
-- 卡片标题链接与 `[[#标题]]`、`[[pf1:关键词]]`、`[[pf2:关键词]]` 语法互不冲突。
+支持点击和键盘 `←` / `→` 切换。非激活面板的内容仍可被搜索索引收录，也能被站内锚点自动切换后跳转。
+
+### 职业页：特性与能力组
+
+`source/职业/*.md` 下的页面会自动套用职业页布局：页面标题、简介与首个 `::::features` 之前的正文（例如核心特质、对照表和 `:::compat` 兼容说明）会放入顶部职业头卡；首个 features 及其后的内容按普通正文排版。
+
+```markdown
+:::compat
+**变体**作为职业的可选变体保留……
+:::
+
+::::features{collapsed}
+:::feature 制裁斩{lv=1 note="替换" replaces="制裁善良 / 制裁邪恶"}
+特性正文，支持完整 Markdown……
+:::
+
+:::feature 居合斩{lv="5+" archetype="剑豪" note="调整" collapsed}
+特性正文……
+:::
+
+::::power-group 炫技{archetype="剑豪"}
+能力组的通用规则与资源说明……
+
+:::power 大胆一击{lv="1"}
+能力条目正文……
+:::
+::::
+::::
+```
+
+- `::::features` 可加 `{collapsed}` 默认收起，不加则默认展开。
+- `:::feature <名称>{...}` 支持的属性（均可省略、顺序不限）：`lv`、`note`、`replaces`、`archetype`、`collapsed`。
+  - `lv` 为纯数字时显示为 `1级`，含其他字符（如 `5+`）时原样显示。
+  - `note` 的 `调整` / `新增` / `替换` / `移除` 会自动套用琥珀 / 翠绿 / 紫 / 玫红配色。
+- `:::power-group` 同样支持标题、末尾标记、`lv`、`note`、`archetype`；`:::power` 还支持 `replaces` 与 `collapsed`。特性与能力的 `collapsed` 会令条目默认收起。
+- 存在 `archetype` 或能力组时，工具栏会自动提供筛选与计数：
+  - **全部**：所有普通特性与能力组；
+  - **基础**：不含 `archetype` 的普通特性与能力组；
+  - **无 `archetype` 的能力组**：拥有独立组名筛选按钮，排在「基础」之后、变体名之前；
+  - **变体 X**：同时筛选 `archetype` 为 X 的普通特性与能力组（`:::power` 条目级 `archetype` 仅作标记显示，不参与筛选）。
+- 所有特性与能力条目标题末尾同样支持 `[EX]`、`[SU]`、`[SP]` 印章，且不会污染右侧目录。
+
+### 行内数值徽章
+
+使用 `:<unit>[<value>]` 在正文、卡片或表格中插入统一的数值样式：
+
+```markdown
+你基础拥有 :fp[2]，获得 :gp[1000] 与 :xp[500]。
+等级为 :lv[5]，豁免难度 :dc[15]，需要强调时可用 :hp[10]{color="rose"}。
+```
+
+当前支持的单位（大小写不敏感）：
+
+- **单位在后（`plain`）**：`hd`、`hp`、`sp`、`mp`、`xp`、`gp`、`rp`、`fp`（例：`:fp[2]` → `2FP`、`:fp[任意]` → `任意FP`）
+- **单位在前（`prefix`）**：`cr`、`lv`、`la`、`ecl`、`bab`、`cl`、`cmb`、`cmd`、`msb`、`msd`、`ac`、`dc`、`dr`、`sr`（例：`:dc[15]` → `DC15`）
+
+可选颜色覆盖：`{color="..."}`，支持 `amber`、`blue`、`emerald`、`rose`、`violet`、`cyan`、`orange`、`red`、`green`、`slate`。未登记的单位或裸 `:fp` 会保持原文显示。
+
+### 规则提示框
+
+```markdown
+:::callout info 点数留存与重训机制
+提示内容……
+:::
+
+:::callout warn 转换隔离与防蘸级规范
+警示内容……
+:::
+```
+
+`info` 显示为蓝/青色，`warn` 显示为琥珀/红橙色。标题可省略（默认显示「提示」或「注意」）。
+
+### 等级解锁时间轴
+
+```markdown
+:::timeline
+- LV5：获得*直觉闪避*。
+- 觉醒：获得*特别效果*。
+:::
+```
+
+每项首个**全角冒号 `：`** 前的文字会提取为节点旁的胶囊（`LV5` 等格式自动规范化），冒号后保留原有的行内格式；没有全角冒号的条目按普通项显示。
+
+### 增强型数据表格
+
+```markdown
+:::data-table{title="职业特性转换表" filters="职业,类型"}
+| 职业 | 特性 | 类型 |
+| --- | --- | --- |
+| 战士 | 武器训练 | 核心 |
+| 法师 | 奥术学派 | 核心 |
+:::
+```
+
+标题与筛选列也可以写成更紧凑的形式（`title` 只能二选一，不要同时在花括号内和末尾出现）：
+
+- `:::data-table 职业`
+- `:::data-table 关联属性,技能大类,类型`
+- `:::data-table{filters="职业"} 职业特性转换表`
+- `:::data-table 职业特性转换表{filters="职业,FP"}`
+
+内置功能包括：实时搜索与高亮、多列筛选（每个标签按「包含 → 排除 → 清除」循环；包含条件可跨列切换「全部满足 / 任一满足」，排除条件始终生效）、智能数值排序（识别 `1级`、`LV5`、`3.5点` 等）、收起 / 展开、舒适 / 紧凑行高切换、粘性表头与空状态一键重置。
+
+### 站内交叉引用与同名选择
+
+使用 `[[#名称]]` 跳转到全站 h2–h4 标题、职业页标题、`:::card`、特性、能力组或能力条目（也可省略 `#` 写作 `[[名称]]` 作为兜底语法）；用 `|` 自定义显示文字：
+
+```markdown
+[[#爪牙]]
+[[#技能|技能整合表]]
+[[破坏之爪]]
+```
+
+- **隐藏区分后缀**：名称末尾连续的半角括号组不会显示，只用于区分重名锚点（例如 `技能(战斗)(高级)` 在页面、目录与选择器中显示为 `技能`，仍可用完整原名 `[[#技能(战斗)(高级)]]` 或简名 `[[#技能]]` 引用，也能被搜索搜到）。全角括号、标题中间的括号和嵌套括号会正常显示。
+- **同名选择器**：命中唯一目标时直接跳转；命中多个目标时，点击会弹出选择器，只显示“页面 › 上级标题 › 目标名”的面包屑路径（支持方向键、`Enter` 与 `Esc`）。
+- **断链保护**：找不到任何匹配目标时，开发模式会在终端警告，生产构建会直接报错。
 
 ### 灰机 Wiki 外链
-
-用 `[[pf1:关键词]]` 跳转到 PF1e 灰机维基（`pf1.huijiwiki.com`），用 `[[pf2:关键词]]` 跳转到 PF2e 灰机维基（`pf2.huijiwiki.com`）：
 
 ```markdown
 [[pf1:战斗耐力]]
@@ -210,161 +318,54 @@ draft: false
 [[pf2:敌对动作]]
 ```
 
-渲染为：
-
-- PF1e：`https://pf1.huijiwiki.com/wiki/` + `encodeURIComponent(关键词)`
-- PF2e：`https://pf2.huijiwiki.com/wiki/` + `encodeURIComponent(关键词)`
-- 新标签页打开，带 `rel="noopener noreferrer"`
-- 链接后显示一个轻量外链图标
-- 行内代码与代码块中的 `[[pf1:...]]` / `[[pf2:...]]` 保持原样，不会被转换成链接
-- 与 `[[#标题]]` 站内链接语法互不冲突
-- 旧的 `[[pf:...]]` 写法已移除，内容已统一迁移为 `[[pf1:...]]`
-
-实现位置：`src/lib/extensions/remark-links.ts`、`src/components/mdx/links.tsx`、`src/lib/wiki-links/protect.ts`。
-
-### 实现位置
-
-- 源语法与 AST 节点转换：`src/lib/extensions/containers.ts`
-- 站内链接解析：`src/lib/extensions/remark-links.ts`、`src/lib/wiki-links/`、`src/lib/cards.ts`
-- 渲染组件：`src/components/mdx/blocks.tsx`（RuleCard / RuleGrid / RuleDetails）、`src/components/mdx/links.tsx`（WikiLink）
-- 构建期校验：`src/lib/wiki-links/validate.ts`
-- MDX 组件映射：`src/lib/extensions/mdx-components.tsx`
-
-容器可以互相嵌套，例如 `:::details` 内放 `:::grid`，`:::grid` 内放 `:::card`。
-
-### 普通 GFM
-
-表格、代码块、引用、有序/无序列表、任务列表、删除线、行内代码、链接均使用标准 Markdown。代码块用 `rehype-highlight` 在构建时高亮，未知语言按纯文本处理，不报错。
+会自动生成指向 PF1e（`pf1.huijiwiki.com`）或 PF2e（`pf2.huijiwiki.com`）灰机维基的新标签页外链；行内代码与代码块中的写法不会被转换。
 
 ---
 
-## 草稿机制
+## 部署到 Cloudflare Workers
 
-草稿过滤集中在 `src/lib/drafts.ts`，并只在构建内容模型时执行一次。
+站点使用 Cloudflare Workers 的静态资源托管与 GitHub 集成自动部署。
 
-- `npm run dev`：`draft: true` 的页面正常出现在侧边栏、路由、搜索和翻页中，页面头部显示「草稿」标识。
-- `npm run build`：草稿页从侧边栏、路由注册、懒加载组件、MiniSearch 索引、上一页/下一页全部排除，也不会生成对应 JS chunk；直接访问草稿 URL 会渲染 404 页面。
+1. 将仓库推送到 GitHub（提交 `source/`、`src/`、`wrangler.jsonc` 等）。
+2. 在 Cloudflare Dashboard 进入 **Workers & Pages** → **Create** → **Worker** → **Connect to Git**，选择本仓库与生产分支（通常为 `main`）。
+3. 填写构建配置：
+   - **Build command**：`npm run build`
+   - **Deploy command**：`npx wrangler deploy`
+   - **Root directory**：留空
+   - **环境变量**：建议添加 `NODE_VERSION = 22`
+4. 确认 `wrangler.jsonc` 中的 `name` 与 Dashboard 上的 Worker 名称一致（当前为 `malicendre`）。
+5. 保存并部署；之后每次推送到生产分支都会自动构建与发布。
 
-当前 4 个页面全部为 `draft: false`。
-
----
-
-## 搜索：MiniSearch + 中文分词
-
-构建时从每页抽取 `title + description + 正文纯文本`，生成 `virtual:malicendre-search-index`；浏览器端用 MiniSearch 建索引。中文分词在 `src/lib/search-index/client.ts` 中显式使用 `Intl.Segmenter`。
-
-搜索 UI 独立在 `src/components/ui/SearchDialog.tsx`，支持 `Ctrl/Cmd + K`、方向键选择、Enter 打开、Esc 关闭。结果展示页面标题、命中片段和所属分组（无分组时显示「规则书」）。
-
-由于内容只有 4 页，搜索结果按整页返回，不细分到小节。
+> **注意**：SPA 子路由回退已由 `wrangler.jsonc` 中的 `"not_found_handling": "single-page-application"` 负责。请勿添加 `public/_redirects`，否则 Cloudflare Workers 静态资源会报错。
 
 ---
 
-## 排版、主题与红线
+## 常见问题
 
-| 红线 | 实现 |
-| --- | --- |
-| 正文行宽 | `.doc-body` / `.article-prose` 最大宽度 800px 并水平居中 |
-| 正文行高 | 1.75 |
-| 标题层级 | h1：`clamp(2rem, 1.5rem + 1.4vw, 2.5rem)` / 800；h2：1.625rem / 700；h3：1.25rem / 600 |
-| 表格 | 表头背景、`border-bottom`、12px 16px 内边距；超过 4 列自动切换为宽表模式，在容器内横向滚动 |
-| 引用 | 左侧 3px 强调色边框 + 轻微背景，无大引号装饰 |
-| 代码块 | 构建时语法高亮；浅色/深色各有独立 token 颜色 |
-| 主题 | 浅色/深色切换，localStorage 记忆、跟随系统首次偏好；内联脚本避免首屏闪烁 |
-| 中文字体 | 显式声明 `Noto Sans SC` / `Source Han Sans SC` / `PingFang SC` / `Microsoft YaHei` 等回退 |
-| 禁止项 | 无渐变背景、无 emoji 图标、正文/标题/列表不居中、无装饰性插图；间距统一使用 4/8/12/16/24/32 等尺度 |
-| 动效 | 120–240ms；抽屉 240ms；`prefers-reduced-motion` 下关闭 |
-| 侧边栏 | 280px，低对比文字与浅色选中背景；`<1024px` 折叠为抽屉 |
-| TOC | `sticky`，滚动监听当前标题并高亮；`<1280px` 替换为可折叠的移动端目录 |
+**新增页面后没有出现？**\
+确认文件放在 `source/` 下、扩展名为 `.md` 或 `.mdx` 且包含合法的 `---` frontmatter。生产环境需要重新构建部署。
 
-字体栈不依赖外部字体请求，因此线上不会因为字体 CDN 产生 404。
+**生产构建里还能看到草稿？**\
+确认运行的是 `npm run build`，并且 frontmatter 中 `draft: true` 是 YAML 布尔值（不要加引号）。
 
-### 页头与徽标
+**在 Windows 网络盘上运行 `npm run dev` 偶尔报错？**\
+`vite.config.ts` 已开启轮询监听并忽略编辑器临时文件，一般可稳定运行；若仍偶发占用，重新启动 dev 服务即可。
 
-- 左上角是页头唯一的身份区：盘蛇徽标 + 书名 + `MALICENDRE` 小字副题。
-- 书名使用衬线体、700 字重、`0.14em` 字距；`<640px` 降为 15px / `0.02em`，`<900px` 隐藏副题。
-- 徽标是单色 `currentColor` 的 inline SVG（`src/components/ui/Icons.tsx`），随主题继承强调色；`public/favicon.svg` 是同一图形的独立副本，用 `prefers-color-scheme` 切换填充色。
+**Cloudflare 构建报 Node 版本不兼容？**\
+在 Workers 构建环境变量中设置 `NODE_VERSION=22` 后重新部署。
 
-### 本站身份的唯一来源
-
-书名与副题集中在 `src/lib/site.ts`：
-
-```ts
-export const SITE_NAME = "于卿之殒地生长的憎恨";
-export const SITE_SUBTITLE = "MALICENDRE";
-```
-
-改名只需改这里，再同步 `index.html` 的 `<title>` / `meta description`、`package.json` 和本 README。
-
-### 主题键迁移
-
-主题偏好键已从 `rulebook-theme` 迁到 `malicendre-theme`。首屏脚本与 `src/lib/theme.ts` 都会先读新键，读不到时回退读取旧键并就地迁移，老访客不会丢失深浅色设置。
-
----
-
-## Cloudflare Workers 部署（GitHub 集成）
-
-站点以 Cloudflare Worker（静态资源）的形式部署，走 Dashboard 的 Workers Builds GitHub 集成，不需要 GitHub Actions，也不需要在本地运行部署命令。
-
-### 一次性设置
-
-1. 把项目推送到 GitHub 仓库（`source/`、`src/`、`wrangler.jsonc` 等全部提交）。
-2. 登录 Cloudflare Dashboard → **Workers & Pages** → **Create** → **Worker** → **Connect to Git**，选择该仓库与生产分支（通常是 `main`）。
-3. 构建设置填写：
-   - Build command：`npm run build`
-   - Deploy command：`npx wrangler deploy`（Dashboard 默认值）
-   - Root directory：留空（仓库根目录）
-4. 环境变量建议加 `NODE_VERSION = 22`；仓库里的 `.nvmrc` / `.node-version` 已声明 22。
-5. 点击 **Save and Deploy**。首次构建会执行 `npm ci` → `npm run build` → `npx wrangler deploy`。
-6. 之后每次 `git push` 到生产分支都会自动重新构建与部署。
-
-`wrangler.jsonc` 里的 `name` 必须与 Dashboard 上的 Worker 名称一致（当前为 `malicendre`），否则 `wrangler deploy` 会另外建一个 Worker。
-
-`wrangler` 已固定在 `devDependencies`（4.171.0）并写入 `package-lock.json`：CI 的 `npm ci` 会随依赖一起安装，`npx wrangler deploy` 直接使用本地版本，不再每次临时下载，也不会出现版本漂移。`wrangler.jsonc` 同时显式声明了 `workers_dev: true`（未绑定自定义域名，保留 workers.dev 入口）与 `preview_urls: false`（不做版本预览），避免 Wrangler 默认值变更时出现部署警告或行为变化。
-
-### 部署后的 URL
-
-- 生产 URL：`https://<worker 名>.<子域>.workers.dev`
-- 自定义域名：Worker → **Settings → Domains & Routes**。
-
-### SPA 子路由
-
-`wrangler.jsonc` 中：
-
-```jsonc
-"assets": {
-  "directory": "./dist",
-  "not_found_handling": "single-page-application"
-}
-```
-
-未匹配到静态文件的请求会返回 `dist/index.html`（200 OK），因此直接访问 `/扩展规则` 并刷新，React Router 仍能正常渲染。
-
-> **不要再放 `public/_redirects`。** `/* /index.html 200` 是 Cloudflare Pages 的写法；在 Workers 静态资源里它会被判定为无限循环（`Invalid _redirects configuration ... [code: 100324]`，因为 `/index.html` 会被归一化回 `/`，再次命中 `/*`），部署会直接失败。SPA 回退只由上面的 `not_found_handling` 负责。
-
----
-
-## 本地验收
-
-已在本地实际验证：
-
-- `source/` 下只有 4 个 `.md`、没有子文件夹；侧边栏 4 项、无分组。
-- 根路径 `/` 自动跳转到「索引」；上一页/下一页按 4 页顺序工作。
-- `npm run build` 通过类型检查并生成 4 个页面 chunk。
-- 390px 下索引页无横向溢出；`:::details` 折叠容器可展开。
-- 子路由 `/扩展规则` 直接打开并刷新正常；控制台无错误、无失败请求、无 404 资源。
-- 375px：9 字书名与搜索/主题按钮同排不重叠（页头 182px，无横向溢出），正文按 343px 正常换行。
-- 深色/浅色切换后徽标、正文、代码、侧边栏对比度正常。
+**想修改站点名称怎么办？**\
+修改 `src/lib/site.ts` 中的 `SITE_NAME` / `SITE_SUBTITLE`，并同步更新 `index.html`、`package.json` 与本 README。
 
 ---
 
 ## 许可协议
 
-本仓库的原创内容与代码（房规正文、站点源码、文档与配置）均采用
-[CC BY-NC-SA 4.0](LICENSE)（署名-非商业性使用-相同方式共享 4.0 国际）许可协议授权。
+本仓库的原创内容与代码均采用 [CC BY-NC-SA 4.0](LICENSE)（署名-非商业性使用-相同方式共享 4.0 国际）许可协议授权。
 
 - **可以**：复制、转载、修改、再创作，用于非商业用途；
 - **须署名**：注明作者 ネオン様 (Eineon) 与来源链接，并说明是否作出修改；
-- **须同协议**：您的演绎作品必须以相同的 CC BY-NC-SA 4.0 分发；
+- **须同协议**：演绎作品必须以相同的 CC BY-NC-SA 4.0 分发；
 - **不得**：用于商业目的。
 
 转载时建议附上：
@@ -374,25 +375,3 @@ export const SITE_SUBTITLE = "MALICENDRE";
 采用 CC BY-NC-SA 4.0 许可协议授权。
 来源：https://github.com/Eineon/malicendre
 ```
-
----
-
-## 常见问题
-
-**新增页面后没有出现？**  
-开发模式会检测 `source/` 的增删改并整页刷新；生产环境必须重新构建/部署。确认扩展名是 `.md` 或 `.mdx`，frontmatter 使用 `---` 包围。
-
-**生产构建里还能看到草稿？**  
-检查是否运行的是 `npm run build`，并确认 `draft: true` 是 YAML 布尔值。草稿过滤只允许在 `src/lib/drafts.ts` 中扩展。
-
-**中文搜索没有命中？**  
-浏览器需要支持 `Intl.Segmenter`。搜索按词切分，建议搜「先攻」「格挡」「魔域」这类关键词而不是过长整句。
-
-**Windows 网络盘上 dev 服务偶尔崩溃？**  
-`vite.config.ts` 已为 `server.watch` 开启轮询并忽略编辑器临时目录，避免原子写入临时目录触发 `EBUSY`。项目体量很小，轮询开销可忽略。
-
-**Cloudflare 构建报 Node 版本错误？**  
-在 Workers 构建的环境变量中设置 `NODE_VERSION=22`，然后重新部署。
-
-**改了书名，哪里会跟着变？**  
-`src/lib/site.ts` 驱动页头、页面标题、404 页标题；`index.html`、`package.json`、本 README 需要手动同步。

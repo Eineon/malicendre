@@ -1,10 +1,10 @@
 import type { Root } from "mdast";
 import {
-  findAllWikiLinks,
   findHuijiWikiLinks,
+  findReferenceLinks,
   type HuijiWikiEdition,
-  type WikiLinkOccurrence,
-} from "../wiki-links/syntax";
+  type ReferenceLinkOccurrence,
+} from "../references/syntax";
 
 interface MdxAttribute {
   type: "mdxJsxAttribute";
@@ -30,9 +30,12 @@ interface InlineLink {
   element: MdxTextElement;
 }
 
-function createWikiLinkElement(link: WikiLinkOccurrence): MdxTextElement {
+function createReferenceLinkElement(
+  link: ReferenceLinkOccurrence,
+): MdxTextElement {
   const attributes: MdxAttribute[] = [
     { type: "mdxJsxAttribute", name: "target", value: link.target },
+    { type: "mdxJsxAttribute", name: "raw", value: link.raw },
   ];
 
   if (link.label) {
@@ -43,17 +46,9 @@ function createWikiLinkElement(link: WikiLinkOccurrence): MdxTextElement {
     });
   }
 
-  if (link.kind === "card") {
-    attributes.push({
-      type: "mdxJsxAttribute",
-      name: "kind",
-      value: "card",
-    });
-  }
-
   return {
     type: "mdxJsxTextElement",
-    name: "WikiLink",
+    name: "ReferenceLink",
     attributes,
     children: [],
   };
@@ -85,13 +80,12 @@ function createHuijiLinkElement(
   };
 }
 
-/** 同一段文本里的站内链接与灰机外链，按出现位置合并排序。 */
 function collectInlineLinks(text: string): InlineLink[] {
   const links = [
-    ...findAllWikiLinks(text).map((link) => ({
+    ...findReferenceLinks(text).map((link) => ({
       index: link.index,
       raw: link.raw,
-      element: createWikiLinkElement(link),
+      element: createReferenceLinkElement(link),
     })),
     ...findHuijiWikiLinks(text).map((link) => ({
       index: link.index,
@@ -165,14 +159,7 @@ function transformChildren(parent: AstParent): void {
   }
 }
 
-/**
- * 把文本中的 [[#标题]]、[[卡片标题]] 与 [[pf1:关键词]] / [[pf2:关键词]]
- * （可带 |显示文本）转成行内 <WikiLink> / <HuijiWikiLink> 组件。
- *
- * 站内链接的实际目标解析在浏览器端完成，以便统一处理同页优先、跨文件
- * 唯一匹配和标题上下文显示；构建期 validateWikiLinks 负责坏链拦截。
- * 只处理 text 节点，因此行内代码、代码块、标题与已有链接内部不会被误匹配。
- */
+/** 把 text 节点中的 `[[...]]` 转为行内链接组件；跳过代码、标题与已有链接。 */
 export function remarkInlineLinks() {
   return (tree: Root) => {
     transformChildren(tree);

@@ -2,29 +2,41 @@ export interface HeadingItem {
   depth: 2 | 3 | 4;
   id: string;
   text: string;
+  anchorText: string;
+  order: number;
 }
 
-/** :::card 标题在构建期生成的锚点 */
-export interface CardAnchor {
+export type ReferenceTargetKind =
+  | "page-title"
+  | "heading"
+  | "card"
+  | "feature"
+  | "power-group"
+  | "power";
+
+export interface ReferenceAnchor {
   id: string;
   title: string;
+  anchorText: string;
+  order: number;
+  kind: Exclude<ReferenceTargetKind, "heading">;
 }
 
+export type PageLayout = "standard" | "class";
+
 export interface PageMeta {
-  /** 相对 source/ 的无扩展名路径，用于稳定标识页面 */
   id: string;
-  /** 浏览器路由路径，例如 /basics/character-creation */
   path: string;
-  /** 相对项目根目录的 Markdown 文件路径 */
   file: string;
   title: string;
   description: string;
   order: number;
   draft: boolean;
+  layout: PageLayout;
   groupId: string;
   groupTitle: string;
   headings: HeadingItem[];
-  cards: CardAnchor[];
+  anchors: ReferenceAnchor[];
 }
 
 export interface NavPage {

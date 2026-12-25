@@ -5,6 +5,7 @@ import {
   pageComponents,
 } from "virtual:malicendre-content";
 import { mdxComponents } from "../lib/extensions/mdx-components";
+import { ClassPageProvider } from "../components/mdx/blocks";
 import { SITE_NAME } from "../lib/site";
 import { findAdjacentPages } from "../lib/routing/nav";
 import type { PageMeta } from "../lib/routing/types";
@@ -16,6 +17,7 @@ import {
 export function DocPage({ page }: { page: PageMeta }) {
   const Content = pageComponents[page.id];
   const { previous, next } = findAdjacentPages(nav, page.path);
+  const isClassPage = page.layout === "class";
 
   useEffect(() => {
     document.title = `${page.title} · ${SITE_NAME}`;
@@ -38,31 +40,41 @@ export function DocPage({ page }: { page: PageMeta }) {
         page.headings.length === 0 ? " page-grid--no-toc" : ""
       }`}
     >
-      <article className="doc-article">
+      <article
+        key={page.id}
+        className={`doc-article${isClassPage ? " doc-article--class" : ""}`}
+      >
         <div className="doc-body mx-auto">
-          <header className="page-header">
-            {page.groupTitle || (import.meta.env.DEV && page.draft) ? (
-              <div className="page-eyebrow">
-                {page.groupTitle ? <span>{page.groupTitle}</span> : null}
-                {import.meta.env.DEV && page.draft ? (
-                  <span className="draft-badge">草稿</span>
-                ) : null}
-              </div>
-            ) : null}
-            <h1 className="page-title">{page.title}</h1>
-            {page.description ? (
-              <p className="page-summary">{page.description}</p>
-            ) : null}
-          </header>
+          {!isClassPage ? (
+            <header className="page-header">
+              {page.groupTitle || (import.meta.env.DEV && page.draft) ? (
+                <div className="page-eyebrow">
+                  {page.groupTitle ? <span>{page.groupTitle}</span> : null}
+                  {import.meta.env.DEV && page.draft ? (
+                    <span className="draft-badge">草稿</span>
+                  ) : null}
+                </div>
+              ) : null}
+              <h1 className="page-title">{page.title}</h1>
+              {page.description ? (
+                <p className="page-summary">{page.description}</p>
+              ) : null}
+            </header>
+          ) : null}
 
           <MobileTableOfContents headings={page.headings} />
 
           <div className="prose article-prose">
-            <Suspense
-              fallback={<p className="loading-text">正在加载页面内容…</p>}
+            <ClassPageProvider
+              title={page.title}
+              description={page.description}
             >
-              <Content components={mdxComponents} />
-            </Suspense>
+              <Suspense
+                fallback={<p className="loading-text">正在加载页面内容…</p>}
+              >
+                <Content components={mdxComponents} />
+              </Suspense>
+            </ClassPageProvider>
           </div>
 
           <nav className="page-pager" aria-label="上一页与下一页">

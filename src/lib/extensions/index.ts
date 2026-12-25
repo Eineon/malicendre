@@ -1,6 +1,6 @@
 import matter from "gray-matter";
 import type { Plugin } from "vite";
-import { escapeHuijiLinkColons } from "../wiki-links/protect";
+import { escapeHuijiLinkColons } from "../references/protect";
 import { transformRuleContainers } from "./containers";
 
 interface SourceExtension {
@@ -9,12 +9,8 @@ interface SourceExtension {
 }
 
 /**
- * 源文件扩展注册表。
- *
- * 当前支持 :::card、:::grid、:::details 三种容器。新增容器时，
- * 在这里更新转换函数，并在 src/lib/extensions/mdx-components.tsx
- * 注册对应的渲染组件。构建插件、搜索索引和 TOC 都会看到转换后的
- * 同一种内容形态。
+ * 源文件扩展注册表。新增容器时需同步更新
+ * src/lib/extensions/mdx-components.tsx 中的组件映射。
  */
 const sourceExtensions: SourceExtension[] = [
   {
@@ -41,12 +37,7 @@ function isMarkdownFile(fileName: string): boolean {
   return /\.(md|mdx)$/i.test(fileName);
 }
 
-/**
- * 在 MDX 编译之前处理 :::card 等源文件扩展。
- *
- * 这里只把源文本转换为 remark-directive 语法，并去掉 frontmatter；
- * 真正的组件节点由 containers.ts 在 AST 层生成。
- */
+/** 在 MDX 编译前预处理源文件扩展并剥离 frontmatter。 */
 export function sourceExtensionsPlugin(): Plugin {
   return {
     name: "malicendre-source-extensions",

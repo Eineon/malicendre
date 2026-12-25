@@ -1,14 +1,34 @@
 import { toString } from "mdast-util-to-string";
 import { SKIP, visit } from "unist-util-visit";
+import {
+  formatFeatureLevel,
+  parsePowerArguments,
+  parsePowerGroupArguments,
+  parseFeatureArguments,
+  type ContainerEntryArguments,
+} from "../features";
 import { createMarkdownProcessor, type MarkdownFormat } from "../markdown";
+import { formatUnitText, getUnitDefinition } from "../units";
 import {
   stripHuijiWikiLinks,
-  stripWikiCardLinks,
-  stripWikiHeadingLinks,
-} from "../wiki-links/syntax";
+  stripReferenceLinks,
+} from "../references/syntax";
 
 const mdTextProcessor = createMarkdownProcessor("md");
 const mdxTextProcessor = createMarkdownProcessor("mdx");
+
+function containerEntrySearchText(entry: ContainerEntryArguments): string {
+  return [
+    entry.anchorText,
+    ...entry.tags,
+    formatFeatureLevel(entry.lv),
+    entry.note,
+    entry.archetype,
+    entry.replaces,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 /**
  * 从正文中抽取可搜索的纯文本。
@@ -57,12 +77,36 @@ export function extractPlainText(
 
   const rawText = blocks
     .join("\n")
-    .replace(/^:::\s*(?:card|grid|details)\b.*$/gim, "")
-    .replace(/^:::\s*$/gm, "");
+    .replace(
+      /^[ \t]*:{3,}\s*feature\b(?:\s+(.*))?$/gim,
+      (_match, rawArguments?: string) =>
+        containerEntrySearchText(parseFeatureArguments(rawArguments ?? "")),
+    )
+    .replace(
+      /^[ \t]*:{3,}\s*power-group\b(?:\s+(.*))?$/gim,
+      (_match, rawArguments?: string) =>
+        containerEntrySearchText(parsePowerGroupArguments(rawArguments ?? "")),
+    )
+    .replace(
+      /^[ \t]*:{3,}\s*power\b(?:\s+(.*))?$/gim,
+      (_match, rawArguments?: string) =>
+        containerEntrySearchText(parsePowerArguments(rawArguments ?? "")),
+    )
+    .replace(
+      /^[ \t]*:{3,}\s*(?:card|grid|details|callout|timeline|data-table|tabs|tab|compat|features|feature|power-group|power)\b.*$/gim,
+      "",
+    )
+    .replace(/^[ \t]*:{3,}\s*$/gm, "")
+    .replace(
+      /:([a-zA-Z][a-zA-Z0-9-]*)\[([^\]\n]+)\](?:\{[^}\n]*\})?/g,
+      (match, unit: string, value: string) => {
+        const definition = getUnitDefinition(unit);
 
-  return stripHuijiWikiLinks(
-    stripWikiCardLinks(stripWikiHeadingLinks(rawText)),
-  )
+        return definition ? formatUnitText(value.trim(), unit) : match;
+      },
+    );
+
+  return stripHuijiWikiLinks(stripReferenceLinks(rawText))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

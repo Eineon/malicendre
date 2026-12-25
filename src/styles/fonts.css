@@ -1,0 +1,53 @@
+/* ==========================================================
+ * 自托管字体子集（由 scripts/build-fonts.mjs 生成）
+ * 来源：Google Fonts 官方可变 TTF；按站点字符集子集化为 WOFF2
+ * 许可：SIL Open Font License 1.1；副本位于 public/fonts/licenses/
+ * ========================================================== */
+
+@font-face {
+  font-family: "Cinzel";
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("../assets/fonts/cinzel/cinzel.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../assets/fonts/cormorant-garamond/cormorant-garamond.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/cormorant-garamond/cormorant-garamond-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/jetbrains-mono/jetbrains-mono.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans SC";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../assets/fonts/noto-sans-sc/noto-sans-sc.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Serif SC";
+  font-style: normal;
+  font-weight: 500 900;
+  font-display: swap;
+  src: url("../assets/fonts/noto-serif-sc/noto-serif-sc.woff2") format("woff2");
+}

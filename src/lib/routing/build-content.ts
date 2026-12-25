@@ -3,7 +3,7 @@ import {
   createSearchDocuments,
   type SearchDocument,
 } from "../search-index/documents";
-import { validateWikiLinks } from "../wiki-links/validate";
+import { validateReferences } from "../references/validate";
 import { buildNavigation } from "./nav";
 import { scanSource, toPageMeta } from "./scan";
 import type { NavNode, PageMeta } from "./types";
@@ -30,7 +30,7 @@ export function buildContentModel(
   const nav = buildNavigation(pages, scan.groups);
   const searchDocuments = createSearchDocuments(visiblePages);
 
-  validateWikiLinks(visiblePages, mode);
+  validateReferences(visiblePages, mode);
 
   if (mode === "production" && pages.some((page) => page.draft)) {
     throw new Error("草稿过滤失败：生产内容模型中仍存在 draft 页面。");

@@ -6,9 +6,11 @@ import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { defineConfig } from "vite";
+import { fontSubsetPlugin } from "./scripts/font-automation.mjs";
 import { sourceExtensionsPlugin } from "./src/lib/extensions";
 import { remarkRuleContainers } from "./src/lib/extensions/containers";
 import { remarkInlineLinks } from "./src/lib/extensions/remark-links";
+import { remarkUnitBadges } from "./src/lib/extensions/remark-units";
 import {
   remarkHeadingIds,
   remarkPromoteDisplayMath,
@@ -17,6 +19,7 @@ import { malicendreContentPlugin } from "./src/lib/routing/vite-plugin";
 
 export default defineConfig({
   plugins: [
+    fontSubsetPlugin(),
     sourceExtensionsPlugin(),
     mdx({
       // .md 保持普通 Markdown 格式；:::card 由 remark-directive 解析后
@@ -26,6 +29,7 @@ export default defineConfig({
         remarkPromoteDisplayMath,
         remarkDirective,
         remarkRuleContainers,
+        remarkUnitBadges,
         remarkInlineLinks,
         remarkGfm,
         remarkHeadingIds,

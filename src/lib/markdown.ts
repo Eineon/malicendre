@@ -7,6 +7,7 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
+import { splitReferenceTitle } from "./reference-title";
 import type { HeadingItem } from "./routing/types";
 
 /**
@@ -24,29 +25,89 @@ export function createMarkdownProcessor(format: "md" | "mdx") {
   return format === "mdx" ? base.use(remarkMdx) : base;
 }
 
+interface TrimmableNode {
+  value?: unknown;
+  children?: unknown[];
+}
+
+/** 从标题 AST 尾部移除指定数量的纯文本字符，用于隐藏括号后缀。 */
+function trimTrailingCharacters(node: TrimmableNode, count: number): number {
+  if (!Array.isArray(node.children)) {
+    return 0;
+  }
+
+  let remaining = count;
+  while (remaining > 0 && node.children.length > 0) {
+    const child = node.children[node.children.length - 1] as TrimmableNode;
+    if (typeof child.value === "string") {
+      const cut = Math.min(remaining, child.value.length);
+      child.value = child.value.slice(0, child.value.length - cut);
+      remaining -= cut;
+      if ((child.value as string).length === 0) {
+        node.children.pop();
+      }
+    } else if (Array.isArray(child.children)) {
+      const removed = trimTrailingCharacters(child, remaining);
+      if (removed === 0) {
+        break;
+      }
+      remaining -= removed;
+      if (child.children.length === 0) {
+        node.children.pop();
+      }
+    } else {
+      break;
+    }
+  }
+
+  return count - remaining;
+}
+
 /**
- * 给 Markdown / MDX 标题写入 id。
+ * 给 Markdown / MDX 标题写入 id，并隐藏末尾连续的半角括号后缀。
  *
  * TOC 抽取和 MDX 渲染共用这个插件与 github-slugger，保证目录链接
- * 与页面中实际的 heading id 一致。
+ * 与页面中实际的 heading id 一致。id 始终用完整原标题生成；显示文本与
+ * 目录文本则去掉末尾括号后缀，完整原名保存在 node.data.anchorText。
  */
 export function remarkHeadingIds() {
   return (tree: Root) => {
     const slugger = new GithubSlugger();
 
     visit(tree, "heading", (node: Heading) => {
-      const id = slugger.slug(toString(node));
+      const originalText = toString(node).trim();
+      const { title: displayTitle, anchorText } =
+        splitReferenceTitle(originalText);
+      const id = slugger.slug(anchorText);
+
+      if (displayTitle !== originalText) {
+        const hiddenLength = originalText.length - displayTitle.length;
+        const removed = trimTrailingCharacters(
+          node as unknown as TrimmableNode,
+          hiddenLength,
+        );
+        if (
+          removed !== hiddenLength ||
+          toString(node).trim() !== displayTitle
+        ) {
+          // 极少见的行内结构导致无法逐节点裁剪时，保证显示结果仍正确。
+          node.children = [{ type: "text", value: displayTitle }];
+        }
+      }
+
       const data = (node.data ?? {}) as {
+        anchorText?: string;
         hProperties?: Record<string, unknown>;
       };
 
       node.data = {
         ...data,
+        anchorText,
         hProperties: {
           ...(data.hProperties ?? {}),
           id,
         },
-      };
+      } as unknown as Heading["data"];
     });
   };
 }
@@ -81,7 +142,7 @@ export function extractHeadings(
     }
 
     const data = node.data as
-      | { hProperties?: { id?: string } }
+      | { anchorText?: string; hProperties?: { id?: string } }
       | undefined;
     const id = data?.hProperties?.id;
 
@@ -89,10 +150,13 @@ export function extractHeadings(
       return;
     }
 
+    const text = toString(node);
     headings.push({
       depth: node.depth,
       id,
-      text: toString(node),
+      text,
+      anchorText: data?.anchorText ?? text,
+      order: node.position?.start.line ?? headings.length + 1,
     });
   });
 

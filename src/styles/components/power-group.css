@@ -1,0 +1,108 @@
+/* ---------- 职业能力组 ---------- */
+
+.rule-power-group {
+  border: 1px solid var(--border-strong);
+  border-top: 2px solid var(--gold-line);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  scroll-margin-top: 100px;
+  overflow: hidden;
+}
+
+.rule-power-group[hidden] {
+  display: none;
+}
+
+.rule-power-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(90deg, var(--accent-soft), transparent 76%);
+}
+
+.rule-power-group-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rule-power-group-title-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.rule-power-group-title {
+  min-width: 0;
+  color: var(--gold-bright);
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+:root:not(.dark) .rule-power-group-title {
+  color: var(--accent-strong);
+}
+
+.rule-power-group-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 6px;
+}
+
+.rule-power-group-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px 14px;
+}
+
+.rule-power-group-content > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.rule-power-group-content > .rule-feature {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.rule-power-group-content
+  > .rule-feature:not(.rule-feature--variant)
+  + .rule-feature--variant {
+  margin-top: 0;
+}
+
+.rule-feature--grouped {
+  background: var(--bg-elevated);
+}
+
+.rule-feature--grouped:hover,
+.rule-feature--grouped.is-expanded {
+  box-shadow: none;
+}
+
+@media (max-width: 639px) {
+  .rule-power-group-header {
+    padding: 10px 12px;
+  }
+
+  .rule-power-group-content {
+    padding: 10px;
+  }
+}

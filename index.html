@@ -12,10 +12,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <style>
       html {
-        background: #fbfaf7;
+        background: #f6efe2;
       }
       html.dark {
-        background: #151412;
+        background: #0e090b;
       }
     </style>
     <script>
@@ -32,14 +32,13 @@
               localStorage.removeItem(LEGACY_KEY);
             }
           }
-          var prefersDark = window.matchMedia(
-            "(prefers-color-scheme: dark)",
-          ).matches;
-          var theme = stored || (prefersDark ? "dark" : "light");
+          // 以深色舞台为主调，首次访问默认进入深色主题，保留用户手动切换偏好。
+          var theme = stored === "light" ? "light" : "dark";
           document.documentElement.classList.toggle("dark", theme === "dark");
           document.documentElement.style.colorScheme = theme;
         } catch (error) {
-          /* 主题脚本失败时保持默认浅色即可 */
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
         }
       })();
     </script>

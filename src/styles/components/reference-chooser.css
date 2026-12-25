@@ -1,0 +1,166 @@
+/* ==========================================================
+ * 交叉引用多候选选择器
+ * ========================================================== */
+
+.article-prose .reference-link--choice {
+  display: inline;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-bright);
+  font: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--gold-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+:root:not(.dark) .article-prose .reference-link--choice {
+  color: var(--accent);
+  text-decoration-color: rgba(143, 36, 50, 0.32);
+}
+
+.article-prose .reference-link--choice:hover {
+  color: var(--accent-strong);
+  text-decoration-color: var(--accent-bright);
+}
+
+.article-prose .reference-link--choice:focus-visible {
+  border-radius: 1px;
+  outline: 1px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.reference-chooser-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+}
+
+.reference-chooser-panel {
+  position: fixed;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(60vh, 420px);
+  overflow: hidden;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-xs);
+  background: var(--bg-elevated);
+  color: var(--fg);
+  outline: 1px solid var(--border);
+  outline-offset: -5px;
+  box-shadow: var(--shadow-panel);
+  animation: stage-dialog-in 180ms var(--ease-stage);
+}
+
+.reference-chooser-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--gold-line);
+  background: linear-gradient(180deg, var(--surface-hover), var(--surface));
+}
+
+.reference-chooser-title {
+  color: var(--gold-bright);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+:root:not(.dark) .reference-chooser-title {
+  color: var(--accent-strong);
+}
+
+.reference-chooser-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.reference-chooser-close:hover {
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+}
+
+.reference-chooser-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.reference-chooser-option {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.55;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-colors);
+}
+
+.reference-chooser-option:hover,
+.reference-chooser-option:focus-visible {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+  outline: none;
+}
+
+:root:not(.dark) .reference-chooser-option:hover,
+:root:not(.dark) .reference-chooser-option:focus-visible {
+  color: var(--accent-strong);
+}
+
+.reference-chooser-option:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+
+.reference-chooser-separator {
+  flex: none;
+  color: var(--gold);
+  font-size: 0.8em;
+  opacity: 0.72;
+}
+
+.reference-chooser-segment {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,39 @@
+/* ---------- SP / SU / EX 小印章标签 ---------- */
+
+.rule-tag-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 1.7em;
+  padding: 1px 5px 1px 4px;
+  border: 1px solid var(--tag-seal-border, currentColor);
+  border-radius: 1px;
+  background: var(--tag-seal-bg, transparent);
+  color: var(--tag-seal-fg, currentColor);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rule-tag-seal--ex {
+  --tag-seal-fg: var(--unit-amber-fg);
+  --tag-seal-bg: var(--unit-amber-bg);
+  --tag-seal-border: var(--unit-amber-border);
+}
+
+.rule-tag-seal--su {
+  --tag-seal-fg: var(--unit-blue-fg);
+  --tag-seal-bg: var(--unit-blue-bg);
+  --tag-seal-border: var(--unit-blue-border);
+}
+
+.rule-tag-seal--sp {
+  --tag-seal-fg: var(--unit-rose-fg);
+  --tag-seal-bg: var(--unit-rose-bg);
+  --tag-seal-border: var(--unit-rose-border);
+}

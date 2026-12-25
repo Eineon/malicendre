@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "fonts:build": "node scripts/build-fonts.mjs",
+    "fonts:check": "node scripts/check-font-coverage.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

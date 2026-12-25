@@ -1,11 +1,11 @@
 import type { Root } from "mdast";
 import { visit } from "unist-util-visit";
 import { createMarkdownProcessor, type MarkdownFormat } from "../markdown";
-import { findAllWikiLinks, type WikiLinkKind } from "./syntax";
+import { findReferenceLinks } from "./syntax";
 
-export interface WikiLinkReference {
-  kind: WikiLinkKind;
+export interface ExtractedReference {
   target: string;
+  raw: string;
   line: number;
 }
 
@@ -13,16 +13,16 @@ const mdProcessor = createMarkdownProcessor("md");
 const mdxProcessor = createMarkdownProcessor("mdx");
 
 /**
- * 从正文文本节点中抽取 [[#标题]] 与 [[卡片标题]]，跳过代码、链接与标题中的文本。
+ * 从正文文本节点中抽取 `[[#名称]]` 与 `[[名称]]`，跳过代码、链接与标题中的文本。
  * 构建期用它做失效链接校验。
  */
-export function extractWikiLinkTargets(
+export function extractReferenceTargets(
   markdown: string,
   format: MarkdownFormat = "md",
-): WikiLinkReference[] {
+): ExtractedReference[] {
   const processor = format === "mdx" ? mdxProcessor : mdProcessor;
   const tree = processor.parse(markdown) as Root;
-  const references: WikiLinkReference[] = [];
+  const references: ExtractedReference[] = [];
 
   visit(tree, "text", (node, _index, parent) => {
     if (
@@ -33,12 +33,12 @@ export function extractWikiLinkTargets(
       return;
     }
 
-    for (const link of findAllWikiLinks(node.value)) {
+    for (const link of findReferenceLinks(node.value)) {
       const prefix = node.value.slice(0, link.index);
       const lineOffset = prefix.split("\n").length - 1;
       references.push({
-        kind: link.kind,
         target: link.target,
+        raw: link.raw,
         line: (node.position?.start.line ?? 1) + lineOffset,
       });
     }

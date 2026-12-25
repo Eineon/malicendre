@@ -1,11 +1,23 @@
 import type { MDXComponents } from "mdx/types";
 import {
   MarkdownTable,
+  RulePower,
+  RulePowerGroup,
   RuleCard,
+  RuleCallout,
+  RuleClassLead,
+  RuleCompat,
+  RuleDataTable,
   RuleDetails,
+  RuleFeature,
+  RuleFeatures,
   RuleGrid,
+  RuleTab,
+  RuleTabs,
+  RuleTimeline,
+  UnitBadge,
 } from "../../components/mdx/blocks";
-import { HuijiWikiLink, WikiLink } from "../../components/mdx/links";
+import { HuijiWikiLink, ReferenceLink } from "../../components/mdx/links";
 
 /**
  * MDX 组件注册表。
@@ -17,7 +29,19 @@ export const mdxComponents: MDXComponents = {
   RuleCard,
   RuleGrid,
   RuleDetails,
-  WikiLink,
+  RuleClassLead,
+  RuleCompat,
+  RuleFeatures,
+  RuleFeature,
+  RulePowerGroup,
+  RulePower,
+  RuleCallout,
+  RuleTimeline,
+  RuleTabs,
+  RuleTab,
+  RuleDataTable,
+  UnitBadge,
+  ReferenceLink,
   HuijiWikiLink,
   table: MarkdownTable,
 };

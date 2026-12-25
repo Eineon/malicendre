@@ -15,9 +15,6 @@ function sortGroups(groups: SourceGroup[]): SourceGroup[] {
   );
 }
 
-/**
- * 从页面元数据 + 文件夹元数据生成可递归渲染的侧边栏树。
- */
 export function buildNavigation(
   pages: readonly PageMeta[],
   groups: readonly SourceGroup[],
@@ -78,9 +75,6 @@ export function buildNavigation(
   return [...rootPages, ...rootGroups];
 }
 
-/**
- * 按侧边栏顺序展开所有页面，用于上一页/下一页与路由查找。
- */
 export function flattenPages(nodes: readonly NavNode[]): PageMeta[] {
   const pages: PageMeta[] = [];
 

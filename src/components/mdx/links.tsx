@@ -1,109 +1,110 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { pages } from "virtual:malicendre-content";
-import { resolveCardLink, resolveWikiLink } from "../../lib/wiki-links/resolve";
+import { resolveReferenceCandidates } from "../../lib/references/resolve";
 import {
-  normalizeHeadingTarget,
+  normalizeReferenceTarget,
   type HuijiWikiEdition,
-} from "../../lib/wiki-links/syntax";
+} from "../../lib/references/syntax";
+import { highlightText } from "./highlight";
+import { ReferenceChooser } from "../ui/ReferenceChooser";
 
-export interface WikiLinkProps {
+export interface ReferenceLinkProps {
   target: string;
-  kind?: "heading" | "card";
   label?: string;
+  raw?: string;
+  highlight?: string;
 }
 
-function wikiSyntax(
-  kind: "heading" | "card",
-  target: string,
-  label?: string,
-): string {
-  const prefix = kind === "card" ? "" : "#";
-  const alias = label ? `|${label}` : "";
-  return `[[${prefix}${target}${alias}]]`;
-}
-
-function BrokenWikiLink({
+function BrokenReferenceLink({
   syntax,
   reason,
+  highlight,
 }: {
   syntax: string;
   reason: string;
+  highlight?: string;
 }) {
   return (
     <span
-      className="wiki-link wiki-link--broken"
+      className="reference-link reference-link--broken"
       title={`${syntax}：${reason}`}
     >
-      {syntax}
+      {highlightText(syntax, highlight)}
     </span>
   );
 }
 
-/**
- * [[#标题]] 与 [[卡片标题]] 的渲染组件。
- *
- * 链接文字优先使用 | 后的别名，否则显示目标标题；所属页面和完整
- * 上下文放在 title 属性中，并使用 React Router 做站内跳转。
- */
-export function WikiLink({ target, kind, label }: WikiLinkProps) {
+/** 渲染站内交叉引用 `[[#名称]]` 与兜底写法 `[[名称]]`；多个候选时弹出选择器。 */
+export function ReferenceLink({
+  target,
+  label,
+  raw,
+  highlight,
+}: ReferenceLinkProps) {
   const location = useLocation();
-  const normalizedTarget = normalizeHeadingTarget(target);
+  const normalizedTarget = normalizeReferenceTarget(target);
   const customLabel = label?.trim() || undefined;
-
-  if (kind === "card") {
-    const resolution = resolveCardLink(
-      pages,
-      location.pathname,
-      normalizedTarget,
-    );
-    const syntax = wikiSyntax("card", normalizedTarget, customLabel);
-
-    if (!resolution.ok) {
-      const reason =
-        resolution.reason === "missing"
-          ? "找不到同名卡片标题"
-          : "存在多个同名卡片标题，无法确定目标";
-      return <BrokenWikiLink syntax={syntax} reason={reason} />;
-    }
-
-    const { page, card } = resolution.target;
-
-    return (
-      <Link
-        className="wiki-link"
-        to={{ pathname: page.path, hash: card.id }}
-        title={`${page.title} / ${card.title}`}
-      >
-        {customLabel ?? card.title}
-      </Link>
-    );
-  }
-
-  const resolution = resolveWikiLink(
+  const candidates = resolveReferenceCandidates(
     pages,
     location.pathname,
     normalizedTarget,
   );
-  const syntax = wikiSyntax("heading", normalizedTarget, customLabel);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [chooserOpen, setChooserOpen] = useState(false);
 
-  if (!resolution.ok) {
-    const reason =
-      resolution.reason === "missing"
-        ? "找不到同名标题"
-        : "存在多个同名标题，无法确定目标";
-    return <BrokenWikiLink syntax={syntax} reason={reason} />;
+  useEffect(() => {
+    setChooserOpen(false);
+  }, [location.pathname, location.hash]);
+
+  if (candidates.length === 0) {
+    const fallbackSyntax =
+      raw || `[[${normalizedTarget}${customLabel ? `|${customLabel}` : ""}]]`;
+    return (
+      <BrokenReferenceLink
+        syntax={fallbackSyntax}
+        reason="找不到匹配的标题、卡片、特性或能力"
+        highlight={highlight}
+      />
+    );
   }
 
-  const { page, heading } = resolution.target;
+  const first = candidates[0];
+  const linkText = highlightText(customLabel ?? first.title, highlight);
+
+  if (candidates.length === 1) {
+    return (
+      <Link
+        className="reference-link"
+        to={{ pathname: first.page.path, hash: first.id }}
+        title={first.path.join(" › ")}
+      >
+        {linkText}
+      </Link>
+    );
+  }
 
   return (
-    <Link
-      className="wiki-link"
-      to={{ pathname: page.path, hash: heading.id }}
-      title={`${page.title} / ${heading.text}`}
-    >
-      {customLabel ?? heading.text}
-    </Link>
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="reference-link reference-link--choice"
+        aria-haspopup="dialog"
+        title={`有 ${candidates.length} 个匹配位置，点击选择`}
+        data-target-count={candidates.length}
+        onClick={() => setChooserOpen(true)}
+      >
+        {linkText}
+      </button>
+      {chooserOpen ? (
+        <ReferenceChooser
+          candidates={candidates}
+          triggerRef={triggerRef}
+          onClose={() => setChooserOpen(false)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -111,18 +112,15 @@ export interface HuijiWikiLinkProps {
   edition?: HuijiWikiEdition;
   target: string;
   label?: string;
+  highlight?: string;
 }
 
-/**
- * 灰机 Wiki 外链。
- *
- * 关键词作为 wiki 路径段编码；edition 决定 pf1 / pf2 子域；
- * 自定义 label 只影响显示文本。
- */
+/** 渲染 `[[pf1:关键词]]` / `[[pf2:关键词]]` 灰机 Wiki 外链。 */
 export function HuijiWikiLink({
   edition = "pf1",
   target,
   label,
+  highlight,
 }: HuijiWikiLinkProps) {
   const selectedEdition = edition === "pf2" ? "pf2" : "pf1";
   const keyword = target.trim();
@@ -131,15 +129,15 @@ export function HuijiWikiLink({
 
   return (
     <a
-      className="wiki-external-link"
+      className="huiji-wiki-link"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       title={`灰机维基：${keyword}`}
     >
-      {displayText}
+      {highlightText(displayText, highlight)}
       <svg
-        className="wiki-external-link-icon"
+        className="huiji-wiki-link-icon"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

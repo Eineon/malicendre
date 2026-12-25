@@ -84,29 +84,32 @@ export function TableOfContents({
     }
 
     let ticking = false;
-    let observer: MutationObserver | null = null;
+    let rebuildFrame: number | null = null;
+    let disposed = false;
+    let elements: HTMLElement[] = [];
+    let positions: number[] = [];
 
     const update = () => {
-      if (navigationLockRef.current) {
+      if (navigationLockRef.current || elements.length === 0) {
         return;
       }
 
-      const elements = Array.from(
-        article.querySelectorAll<HTMLElement>("h2[id], h3[id], h4[id]"),
-      );
+      const threshold = window.scrollY + HEADER_OFFSET;
+      let low = 0;
+      let high = positions.length - 1;
+      let currentIndex = 0;
 
-      if (elements.length === 0) {
-        return;
-      }
-
-      let current = elements[0].id;
-
-      for (const element of elements) {
-        if (element.getBoundingClientRect().top <= HEADER_OFFSET) {
-          current = element.id;
+      while (low <= high) {
+        const middle = (low + high) >> 1;
+        if (positions[middle] <= threshold) {
+          currentIndex = middle;
+          low = middle + 1;
+        } else {
+          high = middle - 1;
         }
       }
 
+      let current = elements[currentIndex]?.id ?? elements[0].id;
       const nearBottom =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 4;
@@ -115,7 +118,32 @@ export function TableOfContents({
         current = elements[elements.length - 1].id;
       }
 
-      setActiveId(current);
+      setActiveId((previous) => (previous === current ? previous : current));
+    };
+
+    const rebuild = () => {
+      if (disposed) {
+        return;
+      }
+
+      elements = Array.from(
+        article.querySelectorAll<HTMLElement>("h2[id], h3[id], h4[id]"),
+      ).filter((element) => !element.closest("[hidden]"));
+      positions = elements.map(
+        (element) => element.getBoundingClientRect().top + window.scrollY,
+      );
+      update();
+    };
+
+    const scheduleRebuild = () => {
+      if (disposed || rebuildFrame !== null) {
+        return;
+      }
+
+      rebuildFrame = window.requestAnimationFrame(() => {
+        rebuildFrame = null;
+        rebuild();
+      });
     };
 
     const onScroll = () => {
@@ -126,27 +154,48 @@ export function TableOfContents({
       ticking = true;
       window.requestAnimationFrame(() => {
         ticking = false;
-        update();
+        if (!disposed) {
+          update();
+        }
       });
     };
 
-    // MDX 内容是懒加载的，首帧文章里可能还没有标题；
-    // 等内容插入后再算一次当前标题，避免高亮停在第一项。
-    observer = new MutationObserver(() => {
-      update();
-      observer?.disconnect();
-      observer = null;
+    const onFontsChanged = () => scheduleRebuild();
+    const contentObserver = new MutationObserver(scheduleRebuild);
+    contentObserver.observe(article, { childList: true, subtree: true });
+    const visibilityObserver = new MutationObserver(scheduleRebuild);
+    visibilityObserver.observe(article, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+      subtree: true,
     });
-    observer.observe(article, { childList: true, subtree: true });
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(scheduleRebuild);
+    resizeObserver?.observe(article);
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    update();
+    window.addEventListener("resize", scheduleRebuild);
+    document.fonts.addEventListener("loadingdone", onFontsChanged);
+    document.fonts.ready.then(() => {
+      if (!disposed) {
+        scheduleRebuild();
+      }
+    });
+    rebuild();
 
     return () => {
-      observer?.disconnect();
+      disposed = true;
+      if (rebuildFrame !== null) {
+        window.cancelAnimationFrame(rebuildFrame);
+      }
+      contentObserver.disconnect();
+      visibilityObserver.disconnect();
+      resizeObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", scheduleRebuild);
+      document.fonts.removeEventListener("loadingdone", onFontsChanged);
     };
   }, [headings]);
 
