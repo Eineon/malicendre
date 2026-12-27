@@ -146,9 +146,6 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
           {deferredQuery.trim() === "" ? (
             <div className="search-hint">
               <p>输入关键词搜索标题、摘要与正文。</p>
-              <p>
-                中文按词切分，例如输入“先攻”即可命中包含该词的页面。
-              </p>
             </div>
           ) : results.length === 0 ? (
             <div className="search-empty">

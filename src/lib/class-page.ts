@@ -24,7 +24,7 @@ export function isClassPageFile(filePath: string | undefined): boolean {
   ).test(normalized);
 }
 
-/** 职业页主标题的稳定锚点，避免与正文标题、卡片锚点冲突。 */
+/** 页面主标题的稳定锚点，避免与正文标题、卡片锚点冲突。 */
 export function pageTitleAnchorId(title: string): string {
   const slugger = new GithubSlugger();
   return slugger.slug(`page-title-${title.trim()}`);

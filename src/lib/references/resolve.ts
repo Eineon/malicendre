@@ -58,11 +58,18 @@ function headingBreadcrumb(page: PageMeta, target: HeadingItem): string[] {
     page.headings,
     (heading) => heading.id === target.id,
   );
+  // headingTrail 在目标处直接停止，还需按目标层级关闭上一分支。
+  while (
+    ancestors.length > 0 &&
+    ancestors[ancestors.length - 1].depth >= target.depth
+  ) {
+    ancestors.pop();
+  }
   return [page.title, ...ancestors.map((item) => item.text), target.text];
 }
 
 function anchorBreadcrumb(page: PageMeta, anchor: ReferenceAnchor): string[] {
-  // 职业页自身的页标题锚点位于正文所有标题之前。
+  // 页面标题锚点位于正文所有标题之前。
   if (anchor.order <= 0) {
     return [page.title];
   }

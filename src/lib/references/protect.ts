@@ -4,7 +4,7 @@
  *
  * 在 MDX 解析前把双中括号里的冒号转义成 `\:`：
  * 普通 Markdown 会还原成冒号文本，而 directive 语法不会命中。
- * 支持 pf1 / pf2；代码块和行内代码内部保持原样。
+ * 支持 pf1 / pf2 / dnd3；代码块和行内代码内部保持原样。
  */
 export function escapeHuijiLinkColons(markdown: string): string {
   const lines = markdown.split(/\r?\n/);
@@ -54,13 +54,11 @@ export function escapeHuijiLinkColons(markdown: string): string {
         continue;
       }
 
-      const candidate = line.slice(index, index + 6);
-      if (
-        inlineTicks === 0 &&
-        /^\[\[pf[12]:$/i.test(candidate)
-      ) {
-        result += `${candidate.slice(0, 5)}\\:`;
-        index += 6;
+      const candidate = line.slice(index);
+      const prefix = candidate.match(/^\[\[(?:pf1|pf2|dnd3):/i)?.[0];
+      if (inlineTicks === 0 && prefix) {
+        result += `${prefix.slice(0, -1)}\\:`;
+        index += prefix.length;
         continue;
       }
 

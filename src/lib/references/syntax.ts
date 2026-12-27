@@ -1,9 +1,9 @@
 const REFERENCE_LINK =
-  /\[\[(?!pf(?:\d+)?:)(#)?([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
+  /\[\[(?!pf(?:\d+)?:|dnd3:)(#)?([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
 const HUIJI_LINK =
-  /\[\[(pf1|pf2):([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
+  /\[\[(pf1|pf2|dnd3):([^\]\n|]+)(?:\|([^\]\n]*))?\]\]/gi;
 
-export type HuijiWikiEdition = "pf1" | "pf2";
+export type HuijiWikiEdition = "pf1" | "pf2" | "dnd3";
 
 export interface ReferenceLinkOccurrence {
   target: string;
@@ -24,7 +24,7 @@ export function normalizeReferenceTarget(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-/** 匹配站内引用 `[[#名称]]` 及其省略 `#` 的兜底写法 `[[名称]]`（跳过 `pf*:` 外链）。 */
+/** 匹配站内引用 `[[#名称]]` 及省略 `#` 的 `[[名称]]`（跳过 `pf*:` / `dnd3:` 外链）。 */
 export function findReferenceLinks(text: string): ReferenceLinkOccurrence[] {
   const links: ReferenceLinkOccurrence[] = [];
   const pattern = new RegExp(REFERENCE_LINK.source, "gi");

@@ -241,17 +241,13 @@ function readPage(
     ? "class"
     : "standard";
   const anchors: ReferenceAnchor[] = [
-    ...(layout === "class"
-      ? [
-          {
-            id: pageTitleAnchorId(title),
-            title,
-            anchorText: title,
-            order: 0,
-            kind: "page-title" as const,
-          },
-        ]
-      : []),
+    {
+      id: pageTitleAnchorId(title),
+      title,
+      anchorText: title,
+      order: 0,
+      kind: "page-title",
+    },
     ...collectContainerAnchors(parsed.content),
   ];
 

@@ -750,7 +750,7 @@ function FeatureItemView({
       </button>
       {replacesLabel ? (
         <p className="rule-feature-replaces">
-          <span aria-hidden="true">↳</span> 取代并视作：{replacesLabel}
+          <span aria-hidden="true">↳</span> 可被视作：{replacesLabel}
         </p>
       ) : null}
       <div

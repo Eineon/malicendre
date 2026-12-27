@@ -7,6 +7,7 @@ import {
 import { mdxComponents } from "../lib/extensions/mdx-components";
 import { ClassPageProvider } from "../components/mdx/blocks";
 import { SITE_NAME } from "../lib/site";
+import { pageTitleAnchorId } from "../lib/class-page";
 import { findAdjacentPages } from "../lib/routing/nav";
 import type { PageMeta } from "../lib/routing/types";
 import {
@@ -55,7 +56,9 @@ export function DocPage({ page }: { page: PageMeta }) {
                   ) : null}
                 </div>
               ) : null}
-              <h1 className="page-title">{page.title}</h1>
+              <h1 className="page-title" id={pageTitleAnchorId(page.title)}>
+                {page.title}
+              </h1>
               {page.description ? (
                 <p className="page-summary">{page.description}</p>
               ) : null}

@@ -115,14 +115,15 @@ export interface HuijiWikiLinkProps {
   highlight?: string;
 }
 
-/** 渲染 `[[pf1:关键词]]` / `[[pf2:关键词]]` 灰机 Wiki 外链。 */
+/** 渲染 `[[pf1:关键词]]` / `[[pf2:关键词]]` / `[[dnd3:关键词]]` 灰机 Wiki 外链。 */
 export function HuijiWikiLink({
   edition = "pf1",
   target,
   label,
   highlight,
 }: HuijiWikiLinkProps) {
-  const selectedEdition = edition === "pf2" ? "pf2" : "pf1";
+  const selectedEdition =
+    edition === "dnd3" ? "dnd3r" : edition === "pf2" ? "pf2" : "pf1";
   const keyword = target.trim();
   const displayText = label?.trim() || keyword;
   const href = `https://${selectedEdition}.huijiwiki.com/wiki/${encodeURIComponent(keyword)}`;
