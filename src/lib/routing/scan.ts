@@ -2,30 +2,29 @@ import fs from "node:fs";
 import path from "node:path";
 import GithubSlugger from "github-slugger";
 import matter from "gray-matter";
-import { cardAnchorId } from "../cards";
 import {
   isClassPageDirectory,
   pageTitleAnchorId,
 } from "../class-page";
 import {
-  featureAnchorId,
-  parseFeatureArguments,
-  parsePowerArguments,
-  parsePowerGroupArguments,
-  powerAnchorId,
-  powerGroupAnchorId,
-} from "../features";
+  ANCHORED_CONTAINER_OPEN,
+  autoReferenceAnchorId,
+  REFERENCE_ANCHOR_SPECS,
+  type AnchorableContainerKind,
+} from "../reference-anchors";
 import {
   extractHeadings,
+  frontmatterLineOffset,
   type MarkdownFormat,
 } from "../markdown";
-import { parseReferenceHeader } from "../reference-title";
+import { parseAnchorableContainerReference } from "../anchorable-arguments";
 import { extractPlainText } from "../search-index/extract";
 import {
   extractReferenceTargets,
   type ExtractedReference,
 } from "../references/extract";
 import type {
+  HeadingItem,
   PageLayout,
   PageMeta,
   ReferenceAnchor,
@@ -46,12 +45,14 @@ export interface ScanResult {
 
 const MARKDOWN_EXTENSION = /\.(md|mdx)$/i;
 const NUMERIC_PREFIX = /^(\d+)[\s._-]+/;
-const ANCHORED_CONTAINER_OPEN =
-  /^[ \t]*:{3,}\s*(card|feature|power-group|power)(?:\s+(.*))?$/i;
 const FENCE_OPEN = /^\s*(`{3,}|~{3,})/;
 
-/** 单遍收集 card / feature / power-group / power 锚点，共享 slugger 以对齐渲染阶段。 */
-function collectContainerAnchors(markdown: string): ReferenceAnchor[] {
+/** 单遍收集可锚定容器，共享注册表与 slugger 以对齐渲染阶段。 */
+function collectContainerAnchors(
+  markdown: string,
+  fileName: string,
+  lineOffset: number,
+): ReferenceAnchor[] {
   const lines = markdown.split(/\r?\n/);
   const anchors: ReferenceAnchor[] = [];
   const slugger = new GithubSlugger();
@@ -79,62 +80,102 @@ function collectContainerAnchors(markdown: string): ReferenceAnchor[] {
       continue;
     }
 
-    const kind = match[1].toLowerCase() as
-      | "card"
-      | "feature"
-      | "power-group"
-      | "power";
-    const rawArguments = match[2] ?? "";
+    const kind = match[1]?.toLowerCase() as AnchorableContainerKind;
+    const rawArguments = (match[2] ?? "").trim();
+    const lineNumber = index + 1 + lineOffset;
+    const spec = REFERENCE_ANCHOR_SPECS[kind];
 
-    if (kind === "card") {
-      const { title, anchorText } = parseReferenceHeader(rawArguments);
-      if (title) {
-        anchors.push({
-          id: cardAnchorId(anchorText, slugger),
-          title,
-          anchorText,
-          order: index + 1,
-          kind: "card",
-        });
-      }
+    if (!spec) {
       continue;
     }
 
-    if (kind === "feature") {
-      const { title, anchorText } = parseFeatureArguments(rawArguments);
-      anchors.push({
-        id: featureAnchorId(anchorText, slugger),
-        title,
-        anchorText,
-        order: index + 1,
-        kind: "feature",
-      });
+    const parsed = parseAnchorableContainerReference(
+      kind,
+      rawArguments,
+      fileName,
+      lineNumber,
+    );
+    if (!parsed) {
       continue;
     }
 
-    if (kind === "power-group") {
-      const { title, anchorText } = parsePowerGroupArguments(rawArguments);
-      anchors.push({
-        id: powerGroupAnchorId(anchorText, slugger),
-        title,
-        anchorText,
-        order: index + 1,
-        kind: "power-group",
-      });
+    if (!parsed.explicitAnchor && !spec.autoAnchor) {
       continue;
     }
 
-    const { title, anchorText } = parsePowerArguments(rawArguments);
     anchors.push({
-      id: powerAnchorId(anchorText, slugger),
-      title,
-      anchorText,
-      order: index + 1,
-      kind: "power",
+      id:
+        parsed.explicitAnchor ??
+        autoReferenceAnchorId(kind, parsed.anchorText, slugger),
+      title: parsed.title,
+      anchorText: parsed.anchorText,
+      ...(parsed.explicitAnchor
+        ? { explicitAnchor: parsed.explicitAnchor }
+        : {}),
+      order: lineNumber,
+      kind,
     });
   }
 
   return anchors;
+}
+
+const ANCHOR_KIND_LABELS: Record<ReferenceAnchor["kind"], string> = {
+  "page-title": "页面标题",
+  card: "卡片",
+  feature: "特性",
+  "power-group": "能力组",
+  power: "能力",
+  tab: "标签页",
+  details: "详情",
+  callout: "提示框",
+  "data-table": "数据表",
+};
+
+/** 显式锚点绕过 slugger，必须在这里拦住它与同页标题/自动锚点的重名。 */
+function assertUniquePageAnchorIds(
+  headings: readonly HeadingItem[],
+  anchors: readonly ReferenceAnchor[],
+  fileName: string,
+): void {
+  const seen = new Map<
+    string,
+    { label: string; explicit: boolean; line: number }
+  >();
+  const entries = [
+    ...headings.map((heading) => ({
+      id: heading.id,
+      label: `标题“${heading.text}”`,
+      explicit: false,
+      line: heading.order,
+    })),
+    ...anchors.map((anchor) => ({
+      id: anchor.id,
+      label: `${ANCHOR_KIND_LABELS[anchor.kind]}“${anchor.title}”`,
+      explicit: Boolean(anchor.explicitAnchor),
+      line: anchor.order,
+    })),
+  ];
+
+  for (const entry of entries) {
+    const existing = seen.get(entry.id);
+    if (!existing) {
+      seen.set(entry.id, {
+        label: entry.label,
+        explicit: entry.explicit,
+        line: entry.line,
+      });
+      continue;
+    }
+
+    if (entry.explicit || existing.explicit) {
+      const explicit = entry.explicit ? entry : existing;
+      const other = entry.explicit ? existing : entry;
+      throw new Error(
+        `${fileName}: 显式锚点“${entry.id}”与同页${other.label}冲突（第 ${explicit.line} 行）。`,
+      );
+    }
+  }
 }
 
 function toPosix(value: string): string {
@@ -240,6 +281,8 @@ function readPage(
   const layout: PageLayout = isClassPageDirectory(relativeDir)
     ? "class"
     : "standard";
+  const lineOffset = frontmatterLineOffset(raw, parsed.content);
+  const headings = extractHeadings(parsed.content, format, lineOffset);
   const anchors: ReferenceAnchor[] = [
     {
       id: pageTitleAnchorId(title),
@@ -248,8 +291,9 @@ function readPage(
       order: 0,
       kind: "page-title",
     },
-    ...collectContainerAnchors(parsed.content),
+    ...collectContainerAnchors(parsed.content, relativeFile, lineOffset),
   ];
+  assertUniquePageAnchorIds(headings, anchors, relativeFile);
 
   return {
     id,
@@ -262,10 +306,10 @@ function readPage(
     layout,
     groupId: relativeDir,
     groupTitle: group?.title ?? "",
-    headings: extractHeadings(parsed.content, format),
+    headings,
     anchors,
     text: extractPlainText(parsed.content, format),
-    references: extractReferenceTargets(parsed.content, format),
+    references: extractReferenceTargets(parsed.content, format, lineOffset),
   };
 }
 

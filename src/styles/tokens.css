@@ -63,10 +63,6 @@
   --gold-soft: rgba(140, 104, 48, 0.11);
   --gold-line: rgba(140, 104, 48, 0.36);
 
-  /* 徽标双色 */
-  --emblem-petal: #9e2a38;
-  --emblem-petal-core: #c43d4e;
-
   /* 氛围光影 */
   --spotlight-top: radial-gradient(
     ellipse 70% 42% at 50% -6%,
@@ -206,10 +202,6 @@
   --gold-bright: #ebd097;
   --gold-soft: rgba(207, 169, 104, 0.13);
   --gold-line: rgba(207, 169, 104, 0.34);
-
-  /* 徽标双色 */
-  --emblem-petal: #b83344;
-  --emblem-petal-core: #df5666;
 
   /* 剧场聚光与暗角 */
   --spotlight-top: radial-gradient(

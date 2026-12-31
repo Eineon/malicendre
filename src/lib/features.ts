@@ -1,9 +1,10 @@
-import GithubSlugger from "github-slugger";
+import { normalizeExplicitAnchor } from "./reference-anchors";
 import { parseReferenceHeader } from "./reference-title";
 
 export interface ContainerEntryArguments {
   title: string;
   anchorText: string;
+  explicitAnchor?: string;
   tags: string[];
   lv?: string;
   note?: string;
@@ -37,13 +38,13 @@ export function isTruthyFlag(
   );
 }
 
-/**
- * 解析容器属性字符串：支持引号值、无引号值、裸 flag、任意顺序，
- * 遇到无法识别的片段时跳过而不是抛错。
- */
-function parseAttributeSource(source: string): Record<string, string> {
+function readAttributeSource(source: string): {
+  attributes: Record<string, string>;
+  valid: boolean;
+} {
   const attributes: Record<string, string> = {};
   let index = 0;
+  let valid = true;
 
   while (index < source.length) {
     while (index < source.length && /[\s,;]/.test(source[index] ?? "")) {
@@ -55,6 +56,7 @@ function parseAttributeSource(source: string): Record<string, string> {
 
     const keyMatch = source.slice(index).match(/^[a-zA-Z][\w-]*/);
     if (!keyMatch) {
+      valid = false;
       index += 1;
       continue;
     }
@@ -83,6 +85,7 @@ function parseAttributeSource(source: string): Record<string, string> {
     if (quote === '"' || quote === "'") {
       index += 1;
       let escaped = false;
+      let closed = false;
 
       while (index < source.length) {
         const character = source[index] ?? "";
@@ -100,10 +103,15 @@ function parseAttributeSource(source: string): Record<string, string> {
         }
 
         if (character === quote) {
+          closed = true;
           break;
         }
 
         value += character;
+      }
+
+      if (!closed) {
+        valid = false;
       }
     } else {
       const start = index;
@@ -114,12 +122,31 @@ function parseAttributeSource(source: string): Record<string, string> {
         index += 1;
       }
       value = source.slice(start, index);
+      if (/[{}'"]/.test(value)) {
+        valid = false;
+      }
     }
 
     attributes[key] = value.trim();
   }
 
-  return attributes;
+  return { attributes, valid };
+}
+
+/**
+ * 解析容器属性字符串：支持引号值、无引号值、裸 flag、任意顺序，
+ * 遇到无法识别的片段时跳过而不是抛错。
+ */
+export function parseAttributeSource(source: string): Record<string, string> {
+  return readAttributeSource(source).attributes;
+}
+
+/** 仅当整段都是合法属性时返回结果；用于区分属性块与标题中的花括号文本。 */
+export function parseStrictAttributeSource(
+  source: string,
+): Record<string, string> | null {
+  const { attributes, valid } = readAttributeSource(source);
+  return valid ? attributes : null;
 }
 
 function extractAttributeSource(rawArguments: string): string {
@@ -161,11 +188,13 @@ function parseContainerEntryArguments(
   const note = attributes.note?.trim();
   const replaces = attributes.replaces?.trim();
   const archetype = attributes.archetype?.trim();
+  const explicitAnchor = normalizeExplicitAnchor(attributes.anchor);
 
   if (lv) result.lv = lv;
   if (note) result.note = note;
   if (replaces) result.replaces = replaces;
   if (archetype) result.archetype = archetype;
+  if (explicitAnchor) result.explicitAnchor = explicitAnchor;
 
   return result;
 }
@@ -210,25 +239,4 @@ export function formatFeatureLevel(value: string | undefined):
   }
 
   return /^\d+$/.test(trimmed) ? `${trimmed}级` : trimmed;
-}
-
-export function featureAnchorId(
-  title: string,
-  slugger: GithubSlugger,
-): string {
-  return slugger.slug(`feature-${title.trim()}`);
-}
-
-export function powerGroupAnchorId(
-  title: string,
-  slugger: GithubSlugger,
-): string {
-  return slugger.slug(`power-group-${title.trim()}`);
-}
-
-export function powerAnchorId(
-  title: string,
-  slugger: GithubSlugger,
-): string {
-  return slugger.slug(`power-${title.trim()}`);
 }

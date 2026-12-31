@@ -1,27 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="于卿之殒地生长的憎恨">
-  <style>
-    .gold { stroke: #946f38; }
-    .gold-fill { fill: #946f38; }
-    .petal { fill: #9e2a38; }
-    .petal-core { fill: #c43c4c; }
-    @media (prefers-color-scheme: dark) {
-      .gold { stroke: #d4b072; }
-      .gold-fill { fill: #d4b072; }
-      .petal { fill: #b83344; }
-      .petal-core { fill: #d95262; }
-    }
-  </style>
-  <path class="gold-fill" d="M32 3.5l1.55 4.45L38 9.5l-4.45 1.55L32 15.5l-1.55-4.45L26 9.5l4.45-1.55L32 3.5Z"/>
-  <circle class="gold" cx="32" cy="34" r="22.5" stroke-width="1.2" stroke-opacity="0.5"/>
-  <path class="gold" d="M32 58.5C18 56.5 8.5 46 8.5 33.5c0-8.6 4.4-16.4 11.4-21" stroke-width="2.2" stroke-linecap="round"/>
-  <path class="gold" d="M32 58.5C46 56.5 55.5 46 55.5 33.5c0-8.6-4.4-16.4-11.4-21" stroke-width="2.2" stroke-linecap="round"/>
-  <path class="gold-fill" d="M11.2 43.2l-3.8 1.6 2.5-4.1M9.2 29.8l-3.9-1.1 3.7-2M15.4 18.2l-2.6-3.3 4.2.9M52.8 43.2l3.8 1.6-2.5-4.1M54.8 29.8l3.9-1.1-3.7-2M48.6 18.2l2.6-3.3-4.2.9"/>
-  <path class="petal" d="M32 49c-4.5-3.2-10.5-3.8-14.2-.8 2.6 4.4 8.5 6.8 14.2 5.2 5.7 1.6 11.6-.8 14.2-5.2-3.7-3-9.7-2.4-14.2.8Z"/>
-  <path class="petal" d="M32 23.5c-4.6 1.4-8.4 5.2-8.8 10.2-.3 3.7 1.6 7.5 4.8 9.6-1.4-3.3-.6-7.6 1.8-10.4 2.1-2.4 4.8-3.8 6.4-4.2-1.2-2.6-2.6-4.3-4.2-5.2Z"/>
-  <path class="petal" d="M32 23.5c4.6 1.4 8.4 5.2 8.8 10.2.3 3.7-1.6 7.5-4.8 9.6 1.4-3.3.6-7.6-1.8-10.4-2.1-2.4-4.8-3.8-6.4-4.2 1.2-2.6 2.6-4.3 4.2-5.2Z" fill-opacity="0.82"/>
-  <path class="petal-core gold" d="M32 27.6c-2.9 1.6-4.6 4.7-4.1 7.9.5 3.1 2.9 5.5 4.1 6.4 1.2-.9 3.6-3.3 4.1-6.4.5-3.2-1.2-6.3-4.1-7.9Z" stroke-width="1"/>
-  <path class="gold" d="M27.8 55.2c-6.8-3.4-11.2-9.6-10.6-16.8.6-7.6 6.8-12.6 14.4-14.2 6.8-1.4 11.4-4.8 11.6-9.2" stroke-width="2.6" stroke-linecap="round"/>
-  <path class="gold-fill" d="M43.2 15.2c-1.8-1.8-5.1-2-7.8-.6l2.4 1.9-2.2 1.3c2.4 1.5 5.4 1.4 7.6-.2l1.6-1.2-1.6-1.2Z"/>
-  <path class="gold" d="M42.1 13.7l3.1-3.3M43.6 14.8l4-1.4" stroke-width="1.4" stroke-linecap="round"/>
-  <circle class="gold-fill" cx="32" cy="35" r="1.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="于卿之殒地生长的憎恨">
+  <defs>
+    <linearGradient id="fav-gold" x1="14" y1="6" x2="50" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c49e5c"/>
+      <stop offset="0.5" stop-color="#8d6b3a"/>
+      <stop offset="1" stop-color="#5e4422"/>
+    </linearGradient>
+    <linearGradient id="fav-gold-deep" x1="6" y1="22" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a07c44"/>
+      <stop offset="1" stop-color="#483218"/>
+    </linearGradient>
+    <linearGradient id="fav-leaf" x1="18" y1="30" x2="34" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a8844a"/>
+      <stop offset="1" stop-color="#4c361a"/>
+    </linearGradient>
+    <linearGradient id="fav-blood" x1="26" y1="26" x2="38" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cc3349"/>
+      <stop offset="0.5" stop-color="#93202f"/>
+      <stop offset="1" stop-color="#4a0c16"/>
+    </linearGradient>
+    <linearGradient id="fav-drip" x1="32" y1="48" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8e2030"/>
+      <stop offset="1" stop-color="#3a0a12"/>
+    </linearGradient>
+  </defs>
+
+  <path fill="url(#fav-gold)" d="M22.6 18 23.6 9.6 28 13.2 32 4.2 36 13.2 40.4 9.6 41.4 18Z"/>
+
+  <g fill="url(#fav-gold-deep)">
+    <path d="M18.5 25C11.5 23.5 6 26.5 3.4 32 7 29.4 10.5 29.6 15.5 32Z"/>
+    <path d="M16.5 33.5C10 33.5 5.5 37 3.8 43.2 7.4 39.8 10.8 39.2 15.8 40.6Z"/>
+    <path d="M18.5 42.5C13.5 44.5 10.6 48.2 10.2 53.6 12.4 50 14.8 48.2 18.6 48.2Z"/>
+    <path d="M45.5 25c7-1.5 12.5 1.5 15.1 7-3.6-2.6-7.1-2.4-12.1 0Z"/>
+    <path d="M47.5 33.5c6.5 0 11 3.5 12.7 9.7-3.6-3.4-7-4-12-2.6Z"/>
+    <path d="M45.5 42.5c5 2 7.9 5.7 8.3 11.1-2.2-3.6-4.6-5.4-8.4-5.4Z"/>
+  </g>
+
+  <path fill="#10090c" d="M32 15.5C22.5 20.5 15.5 28 14.6 37.5c-.9 7.6 4.6 13.8 13.6 18.2L32 58.4l3.8-2.7c9-4.4 14.5-10.6 13.6-18.2C48.5 28 41.5 20.5 32 15.5Z"/>
+
+  <g fill="url(#fav-leaf)">
+    <path d="M31.2 51.6C25.8 50.6 20.6 46.2 19.4 39.6 18.8 36.4 19.6 33.8 21.4 32.4 21.8 34.6 22.2 36.8 22.8 38.8 24.2 44 27.6 47.8 31.2 49.4Z"/>
+    <circle cx="21.9" cy="31.5" r="1.9"/>
+    <path d="M32.8 51.6C38.2 50.6 43.4 46.2 44.6 39.6 45.2 36.4 44.4 33.8 42.6 32.4 42.2 34.6 41.8 36.8 41.2 38.8 39.8 44 36.4 47.8 32.8 49.4Z"/>
+    <circle cx="42.1" cy="31.5" r="1.9"/>
+  </g>
+  <path fill="none" stroke="#2b1c0c" stroke-opacity="0.5" stroke-width="0.7" d="M30 50.4C25.4 48.8 21.6 44.4 20.6 38.6M34 50.4c4.6-1.6 8.4-6 9.4-11.8"/>
+
+  <path fill="url(#fav-drip)" d="M31.4 48.6c.1 2.2-.2 3.6-.8 4.8-.4.8 0 2.2 1.4 2.2s1.8-1.4 1.4-2.2c-.6-1.2-.9-2.6-.8-4.8Z"/>
+
+  <path fill="none" stroke="url(#fav-gold)" stroke-width="2.8" stroke-linejoin="miter" stroke-miterlimit="6" d="M32 15.5C22.5 20.5 15.5 28 14.6 37.5c-.9 7.6 4.6 13.8 13.6 18.2L32 58.4l3.8-2.7c9-4.4 14.5-10.6 13.6-18.2C48.5 28 41.5 20.5 32 15.5Z"/>
+
+  <path fill="url(#fav-gold)" d="M32 22.4 41.6 35 32 48.6 22.4 35Z"/>
+  <path fill="url(#fav-blood)" d="M32 25.4 38.8 35 32 45.6 25.2 35Z"/>
+  <path fill="#12060a" fill-opacity="0.4" d="M32 25.4 38.8 35 32 45.6Z"/>
+  <path fill="#d64d66" fill-opacity="0.2" d="M32 25.4 25.2 35 32 35Z"/>
+  <path fill="none" stroke="#2b1c0c" stroke-opacity="0.55" stroke-width="0.8" d="M32 25.4V45.6M25.2 35h13.6"/>
+  <path fill="none" stroke="#d6e0ea" stroke-opacity="0.46" stroke-width="0.9" stroke-linecap="round" d="M27.6 33.6 31.2 28.2"/>
+
+  <path fill="url(#fav-gold)" d="M32 57.2 34.2 60.2 32 63.2 29.8 60.2Z"/>
 </svg>

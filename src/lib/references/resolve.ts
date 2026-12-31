@@ -139,7 +139,13 @@ export function resolveReferenceCandidates(
     }
 
     for (const anchor of page.anchors) {
-      if (!matchesTarget(anchor.title, anchor.anchorText, target)) {
+      const matchesExplicit =
+        anchor.explicitAnchor !== undefined &&
+        normalizeReferenceTarget(anchor.explicitAnchor) === target;
+      if (
+        !matchesExplicit &&
+        !matchesTarget(anchor.title, anchor.anchorText, target)
+      ) {
         continue;
       }
       local.push({

@@ -153,16 +153,18 @@ export function RuleGrid({ columns = 2, children }: RuleGridProps) {
 }
 
 export interface RuleDetailsProps {
+  id?: string;
   title?: string;
   children?: ReactNode;
 }
 
 export function RuleDetails({
+  id,
   title = "详情",
   children,
 }: RuleDetailsProps) {
   return (
-    <details className="rule-details">
+    <details className="rule-details" id={id}>
       <summary className="rule-details-summary">{title}</summary>
       <div className="rule-details-body">{children}</div>
     </details>
@@ -170,6 +172,7 @@ export function RuleDetails({
 }
 
 export interface RuleTabProps {
+  id?: string;
   title?: string;
   children?: ReactNode;
 }
@@ -181,6 +184,7 @@ export function RuleTab({ children }: RuleTabProps) {
 interface TabItem {
   key: string | number;
   title: string;
+  anchorId?: string;
   content: ReactNode;
 }
 
@@ -190,7 +194,11 @@ function collectTabs(children: ReactNode): TabItem[] {
   const visit = (nodes: ReactNode) => {
     Children.forEach(nodes, (child) => {
       if (
-        !isValidElement<{ title?: string; children?: ReactNode }>(child)
+        !isValidElement<{
+          id?: string;
+          title?: string;
+          children?: ReactNode;
+        }>(child)
       ) {
         return;
       }
@@ -199,6 +207,7 @@ function collectTabs(children: ReactNode): TabItem[] {
         items.push({
           key: child.key ?? items.length,
           title: child.props.title?.trim() || `标签 ${items.length + 1}`,
+          anchorId: child.props.id?.trim() || undefined,
           content: child.props.children,
         });
         return;
@@ -378,7 +387,8 @@ export function RuleTabs({ children }: RuleTabsProps) {
           {tabs.map((tab, index) => {
             const isActive = index === activeTabIndex;
             const tabId = `${baseId}-tab-${index}`;
-            const panelId = `${baseId}-panel-${index}`;
+            const panelId =
+              tab.anchorId ?? `${baseId}-panel-${index}`;
 
             return (
               <button
@@ -412,7 +422,8 @@ export function RuleTabs({ children }: RuleTabsProps) {
         {tabs.map((tab, index) => {
           const isActive = index === activeTabIndex;
           const tabId = `${baseId}-tab-${index}`;
-          const panelId = `${baseId}-panel-${index}`;
+          const panelId =
+            tab.anchorId ?? `${baseId}-panel-${index}`;
 
           return (
             <div
@@ -1448,12 +1459,14 @@ function CalloutGlyph({ variant }: { variant: "info" | "warn" }) {
 }
 
 export interface RuleCalloutProps {
+  id?: string;
   variant?: string;
   title?: string;
   children?: ReactNode;
 }
 
 export function RuleCallout({
+  id,
   variant,
   title,
   children,
@@ -1464,7 +1477,11 @@ export function RuleCallout({
     title?.trim() || (normalized === "warn" ? "注意" : "提示");
 
   return (
-    <aside className={`rule-callout rule-callout--${normalized}`} role="note">
+    <aside
+      className={`rule-callout rule-callout--${normalized}`}
+      id={id}
+      role="note"
+    >
       <div className="rule-callout-header">
         <span className="rule-callout-icon">
           <CalloutGlyph variant={normalized} />
@@ -2013,12 +2030,14 @@ function compareSortKeys(left: SortKey, right: SortKey): number {
 }
 
 export interface RuleDataTableProps {
+  id?: string;
   title?: string;
   filters?: string;
   children?: ReactNode;
 }
 
 export function RuleDataTable({
+  id,
   title,
   filters,
   children,
@@ -2036,7 +2055,11 @@ export function RuleDataTable({
   const tableElement = findElement(children, (child) => isTableElement(child));
 
   if (!tableElement) {
-    return <div className="data-table">{children}</div>;
+    return (
+      <div className="data-table" id={id}>
+        {children}
+      </div>
+    );
   }
 
   const tableChildren = tableElement.props.children;
@@ -2044,7 +2067,11 @@ export function RuleDataTable({
     findElement(tableChildren, (child) => child.type === "tbody") ?? null;
 
   if (!tbody) {
-    return <div className="data-table">{children}</div>;
+    return (
+      <div className="data-table" id={id}>
+        {children}
+      </div>
+    );
   }
 
   const thead = findElement(tableChildren, (child) => child.type === "thead");
@@ -2304,6 +2331,7 @@ export function RuleDataTable({
 
   return (
     <section
+      id={id}
       className={`data-table${
         density === "compact" ? " data-table--compact" : ""
       }`}

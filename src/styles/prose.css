@@ -47,7 +47,6 @@
 .article-prose :where(h1, h2, h3, h4) {
   color: var(--fg);
   font-family: var(--font-serif);
-  scroll-margin-top: 100px;
 }
 
 .article-prose :where(h1) {

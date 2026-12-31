@@ -82,17 +82,43 @@ export function DocPage({ page }: { page: PageMeta }) {
 
           <nav className="page-pager" aria-label="上一页与下一页">
             {previous ? (
-              <Link className="pager-link" to={previous.path}>
-                <span className="pager-label">上一页</span>
-                <span className="pager-title">{previous.title}</span>
+              <Link className="pager-link pager-link--prev" to={previous.path}>
+                <span className="pager-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M10 3.5L5.5 8 10 12.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span className="pager-content">
+                  <span className="pager-label">上一页</span>
+                  <span className="pager-title">{previous.title}</span>
+                </span>
               </Link>
             ) : (
               <span className="pager-placeholder" aria-hidden="true" />
             )}
             {next ? (
-              <Link className="pager-link" to={next.path}>
-                <span className="pager-label">下一页</span>
-                <span className="pager-title">{next.title}</span>
+              <Link className="pager-link pager-link--next" to={next.path}>
+                <span className="pager-content">
+                  <span className="pager-label">下一页</span>
+                  <span className="pager-title">{next.title}</span>
+                </span>
+                <span className="pager-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M6 3.5L10.5 8 6 12.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
               </Link>
             ) : (
               <span className="pager-placeholder" aria-hidden="true" />

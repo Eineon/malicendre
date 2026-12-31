@@ -12,12 +12,18 @@ export type ReferenceTargetKind =
   | "card"
   | "feature"
   | "power-group"
-  | "power";
+  | "power"
+  | "tab"
+  | "details"
+  | "callout"
+  | "data-table";
 
 export interface ReferenceAnchor {
   id: string;
   title: string;
   anchorText: string;
+  /** 作者显式写入的 {anchor="..."}；同时作为额外引用名。 */
+  explicitAnchor?: string;
   order: number;
   kind: Exclude<ReferenceTargetKind, "heading">;
 }

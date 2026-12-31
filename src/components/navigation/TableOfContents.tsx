@@ -177,8 +177,9 @@ export function TableOfContents({
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", scheduleRebuild);
-    document.fonts.addEventListener("loadingdone", onFontsChanged);
-    document.fonts.ready.then(() => {
+    const fontSet = typeof document.fonts === "undefined" ? null : document.fonts;
+    fontSet?.addEventListener("loadingdone", onFontsChanged);
+    fontSet?.ready.then(() => {
       if (!disposed) {
         scheduleRebuild();
       }
@@ -195,7 +196,7 @@ export function TableOfContents({
       resizeObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", scheduleRebuild);
-      document.fonts.removeEventListener("loadingdone", onFontsChanged);
+      fontSet?.removeEventListener("loadingdone", onFontsChanged);
     };
   }, [headings]);
 

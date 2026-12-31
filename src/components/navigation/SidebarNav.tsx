@@ -1,7 +1,8 @@
-import { useRef } from "react";
-import { NavLink } from "react-router-dom";
-import { CloseIcon } from "../ui/Icons";
+import { useId, useRef } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { ChevronIcon, CloseIcon } from "../ui/Icons";
 import type { NavGroup, NavNode, PageMeta } from "../../lib/routing/types";
+import { useExpandedGroups } from "../../lib/nav-collapse";
 import { useDialogControl } from "../../lib/use-dialog";
 
 interface SidebarNavProps {
@@ -39,41 +40,71 @@ function PageLink({
 function GroupLinks({
   group,
   depth,
+  expandedIds,
+  onToggle,
   onNavigate,
 }: {
   group: NavGroup;
   depth: number;
+  expandedIds: ReadonlySet<string>;
+  onToggle: (id: string) => void;
   onNavigate?: () => void;
 }) {
+  const listId = useId();
+  const collapsed = !expandedIds.has(group.id);
+
   return (
-    <div className="sidebar-group" data-depth={depth}>
-      <p className="sidebar-group-title">{group.title}</p>
-      <ul className="sidebar-list">
-        {group.children.map((node) =>
-          node.type === "page" ? (
-            <li key={node.page.id}>
-              <PageLink
-                page={node.page}
-                depth={depth + 1}
-                onNavigate={onNavigate}
-              />
-            </li>
-          ) : (
-            <li key={node.id}>
-              <GroupLinks
-                group={node}
-                depth={depth + 1}
-                onNavigate={onNavigate}
-              />
-            </li>
-          ),
-        )}
-      </ul>
+    <div
+      className="sidebar-group"
+      data-depth={depth}
+      data-collapsed={collapsed ? "true" : "false"}
+    >
+      <button
+        type="button"
+        className="sidebar-group-title"
+        aria-expanded={!collapsed}
+        aria-controls={listId}
+        onClick={() => onToggle(group.id)}
+      >
+        <ChevronIcon className="sidebar-group-chevron" />
+        <span className="sidebar-group-label">{group.title}</span>
+      </button>
+      <div className="sidebar-group-panel">
+        <ul className="sidebar-list" id={listId}>
+          {group.children.map((node) =>
+            node.type === "page" ? (
+              <li key={node.page.id}>
+                <PageLink
+                  page={node.page}
+                  depth={depth + 1}
+                  onNavigate={onNavigate}
+                />
+              </li>
+            ) : (
+              <li key={node.id}>
+                <GroupLinks
+                  group={node}
+                  depth={depth + 1}
+                  expandedIds={expandedIds}
+                  onToggle={onToggle}
+                  onNavigate={onNavigate}
+                />
+              </li>
+            ),
+          )}
+        </ul>
+      </div>
     </div>
   );
 }
 
 export function SidebarNav({ nodes, onNavigate }: SidebarNavProps) {
+  const location = useLocation();
+  const { expandedIds, toggleGroup } = useExpandedGroups(
+    nodes,
+    location.pathname,
+  );
+
   return (
     <nav className="sidebar-nav" aria-label="规则目录">
       <p className="sidebar-heading">规则目录</p>
@@ -92,6 +123,8 @@ export function SidebarNav({ nodes, onNavigate }: SidebarNavProps) {
               <GroupLinks
                 group={node}
                 depth={0}
+                expandedIds={expandedIds}
+                onToggle={toggleGroup}
                 onNavigate={onNavigate}
               />
             </li>

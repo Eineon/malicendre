@@ -63,7 +63,7 @@ export function ReferenceLink({
     return (
       <BrokenReferenceLink
         syntax={fallbackSyntax}
-        reason="找不到匹配的标题、卡片、特性或能力"
+        reason="找不到匹配的标题、页面标题或可引用容器"
         highlight={highlight}
       />
     );

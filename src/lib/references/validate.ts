@@ -26,7 +26,7 @@ export function validateReferences(
       }
 
       problems.push(
-        `${page.file} 第 ${link.line} 行：${link.raw} 找不到匹配的标题、卡片、特性或能力。`,
+        `${page.file} 第 ${link.line} 行：${link.raw} 找不到匹配的标题、页面标题或可引用容器。`,
       );
     }
   }

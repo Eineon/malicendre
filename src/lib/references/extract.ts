@@ -19,6 +19,7 @@ const mdxProcessor = createMarkdownProcessor("mdx");
 export function extractReferenceTargets(
   markdown: string,
   format: MarkdownFormat = "md",
+  lineOffset = 0,
 ): ExtractedReference[] {
   const processor = format === "mdx" ? mdxProcessor : mdProcessor;
   const tree = processor.parse(markdown) as Root;
@@ -35,11 +36,11 @@ export function extractReferenceTargets(
 
     for (const link of findReferenceLinks(node.value)) {
       const prefix = node.value.slice(0, link.index);
-      const lineOffset = prefix.split("\n").length - 1;
+      const inlineOffset = prefix.split("\n").length - 1;
       references.push({
         target: link.target,
         raw: link.raw,
-        line: (node.position?.start.line ?? 1) + lineOffset,
+        line: (node.position?.start.line ?? 1) + inlineOffset + lineOffset,
       });
     }
   });

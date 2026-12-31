@@ -1,14 +1,22 @@
 import GithubSlugger from "github-slugger";
 import type { Root } from "mdast";
-import { cardAnchorId } from "../cards";
 import { isClassPageFile } from "../class-page";
-import { parseReferenceHeader } from "../reference-title";
 import {
-  powerAnchorId,
-  powerGroupAnchorId,
+  autoReferenceAnchorId,
+  normalizeExplicitAnchor,
+  REFERENCE_ANCHOR_SPECS,
+  type AnchorableContainerKind,
+} from "../reference-anchors";
+import {
+  parseCalloutReferenceArguments,
+  parseCardReferenceArguments,
+  parseDataTableArguments,
+  parseDetailsReferenceArguments,
+  parseTabReferenceArguments,
+} from "../anchorable-arguments";
+import {
   parsePowerArguments,
   parsePowerGroupArguments,
-  featureAnchorId,
   parseFeatureArguments,
   parseFeaturesArguments,
 } from "../features";
@@ -76,6 +84,26 @@ function escapeDirectiveAttribute(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
+function referenceAttributes(
+  title: string,
+  anchorText: string,
+  explicitAnchor?: string,
+): string[] {
+  const attributes: string[] = [];
+
+  if (title) {
+    attributes.push(`title="${escapeDirectiveAttribute(title)}"`);
+  }
+  if (anchorText && anchorText !== title) {
+    attributes.push(`anchorText="${escapeDirectiveAttribute(anchorText)}"`);
+  }
+  if (explicitAnchor) {
+    attributes.push(`anchor="${escapeDirectiveAttribute(explicitAnchor)}"`);
+  }
+
+  return attributes;
+}
+
 function parseGridColumns(
   value: string,
   fileName: string,
@@ -102,129 +130,6 @@ function parseGridColumns(
   return String(columns);
 }
 
-function splitFilterNames(value: string, splitWhitespace: boolean): string[] {
-  const pattern = splitWhitespace ? /[,，、;；\s]+/ : /[,，、;；]+/;
-
-  return value
-    .split(pattern)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-interface DataTableArguments {
-  title?: string;
-  filters: string[];
-}
-
-/**
- * 解析 :::data-table 的参数。
- *
- * 支持：
- *   :::data-table
- *   :::data-table{title="表名" filters="职业,类型"}
- *   :::data-table{filters="职业"} 表名
- *   :::data-table 职业
- *   :::data-table 关联属性,技能大类,类型
- *
- * 花括号内的 filters 只按逗号/顿号/分号分隔，以保留列名中的空格；
- * 不带花括号的简写兼容空格、逗号两种分隔方式。
- */
-function parseDataTableArguments(
-  rawArguments: string,
-  fileName: string,
-  lineNumber: number,
-): DataTableArguments {
-  const args = rawArguments.trim();
-
-  if (!args) {
-    return { filters: [] };
-  }
-
-  let attributeSource = "";
-  let rawFilters = "";
-  let trailingTitle = "";
-
-  if (args.startsWith("{")) {
-    const closingIndex = args.lastIndexOf("}");
-    if (closingIndex === -1) {
-      throw new Error(
-        `${fileName}: :::data-table 的花括号参数没有闭合（第 ${lineNumber} 行）。`,
-      );
-    }
-
-    trailingTitle = args.slice(closingIndex + 1).trim();
-    attributeSource = args.slice(1, closingIndex).trim();
-  } else if (args.includes("{")) {
-    const openingIndex = args.indexOf("{");
-    const closingIndex = args.lastIndexOf("}");
-    if (closingIndex === -1 || closingIndex < openingIndex) {
-      throw new Error(
-        `${fileName}: :::data-table 的花括号参数没有闭合（第 ${lineNumber} 行）。`,
-      );
-    }
-
-    trailingTitle = args.slice(0, openingIndex).trim();
-    attributeSource = args.slice(openingIndex + 1, closingIndex).trim();
-    const afterBrace = args.slice(closingIndex + 1).trim();
-    if (afterBrace) {
-      trailingTitle = trailingTitle
-        ? `${trailingTitle} ${afterBrace}`
-        : afterBrace;
-    }
-  } else if (/^[a-z][\w-]*\s*=/i.test(args)) {
-    attributeSource = args;
-  } else {
-    rawFilters = args;
-  }
-
-  let title: string | undefined;
-  let filterValue = "";
-
-  if (attributeSource) {
-    const attributePattern =
-      /([a-zA-Z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s}]+))/g;
-    let matched = false;
-
-    for (const match of attributeSource.matchAll(attributePattern)) {
-      matched = true;
-      const key = match[1].toLowerCase();
-      const value = match[2] ?? match[3] ?? match[4] ?? "";
-
-      if (key === "filters" || key === "filter") {
-        filterValue = value;
-      } else if (key === "title") {
-        title = value.trim() || undefined;
-      }
-    }
-
-    if (!matched) {
-      throw new Error(
-        `${fileName}: :::data-table 的参数无法解析，请使用 filters="职业,类型"（第 ${lineNumber} 行）。`,
-      );
-    }
-  }
-
-  if (trailingTitle) {
-    if (title) {
-      throw new Error(
-        `${fileName}: :::data-table 的标题重复：花括号内已有 title，花括号后又写了“${trailingTitle}”（第 ${lineNumber} 行）。`,
-      );
-    }
-
-    title = trailingTitle;
-  }
-
-  const filters = [
-    ...splitFilterNames(filterValue, false),
-    ...splitFilterNames(rawFilters, true),
-  ];
-
-  return {
-    title,
-    filters: Array.from(new Set(filters)),
-  };
-}
-
 function buildDirective(
   kind: ContainerKind,
   rawArguments: string,
@@ -239,22 +144,17 @@ function buildDirective(
   }
 
   if (kind === "card") {
-    const { title, anchorText, tags } = parseReferenceHeader(args);
-    const attributes: string[] = [];
+    const parsed = parseCardReferenceArguments(args, fileName, lineNumber);
+    const title = parsed.title || (parsed.explicitAnchor ? "卡片" : "");
+    const attributes = referenceAttributes(
+      title,
+      parsed.anchorText || title,
+      parsed.explicitAnchor,
+    );
 
-    if (title) {
-      attributes.push(`title="${escapeDirectiveAttribute(title)}"`);
-    }
-
-    if (anchorText !== title) {
+    if (parsed.tags.length > 0) {
       attributes.push(
-        `anchorText="${escapeDirectiveAttribute(anchorText)}"`,
-      );
-    }
-
-    if (tags.length > 0) {
-      attributes.push(
-        `tags="${escapeDirectiveAttribute(tags.join(","))}"`,
+        `tags="${escapeDirectiveAttribute(parsed.tags.join(","))}"`,
       );
     }
 
@@ -264,23 +164,43 @@ function buildDirective(
   }
 
   if (kind === "callout") {
-    const match = args.match(/^(\S+)(?:\s+([\s\S]*))?$/);
-    const variant = (match?.[1] ?? "").toLowerCase();
-
-    if (variant !== "info" && variant !== "warn") {
-      throw new Error(
-        `${fileName}: :::callout 的第一个参数必须是 info 或 warn（第 ${lineNumber} 行）。`,
-      );
-    }
-
-    const title = (match?.[2] ?? "").trim();
-    const attributes = [`type="${variant}"`];
-
-    if (title) {
-      attributes.push(`title="${escapeDirectiveAttribute(title)}"`);
-    }
+    const parsed = parseCalloutReferenceArguments(
+      args,
+      fileName,
+      lineNumber,
+    );
+    const { variant, anchorText, explicitAnchor } = parsed;
+    const title =
+      parsed.title ||
+      (explicitAnchor
+        ? variant === "warn"
+          ? "注意"
+          : "提示"
+        : "");
+    const attributes = [
+      `type="${variant}"`,
+      ...referenceAttributes(title, anchorText, explicitAnchor),
+    ];
 
     return `callout{${attributes.join(" ")}}`;
+  }
+
+  if (kind === "details") {
+    const parsed = parseDetailsReferenceArguments(
+      args,
+      fileName,
+      lineNumber,
+    );
+    const title = parsed.title || (parsed.explicitAnchor ? "详情" : "");
+    const attributes = referenceAttributes(
+      title,
+      parsed.anchorText,
+      parsed.explicitAnchor,
+    );
+
+    return attributes.length > 0
+      ? `details{${attributes.join(" ")}}`
+      : "details";
   }
 
   if (kind === "timeline") {
@@ -304,13 +224,21 @@ function buildDirective(
   }
 
   if (kind === "tab") {
-    if (!args) {
+    const parsed = parseTabReferenceArguments(args, fileName, lineNumber);
+
+    if (!parsed.title) {
       throw new Error(
         `${fileName}: :::tab 需要标签标题，例如 :::tab 面板1（第 ${lineNumber} 行）。`,
       );
     }
 
-    return `tab{title="${escapeDirectiveAttribute(args)}"}`;
+    const attributes = referenceAttributes(
+      parsed.title,
+      parsed.anchorText,
+      parsed.explicitAnchor,
+    );
+
+    return `tab{${attributes.join(" ")}}`;
   }
 
   if (kind === "compat") {
@@ -329,15 +257,11 @@ function buildDirective(
         : kind === "power"
           ? parsePowerArguments(args)
           : parsePowerGroupArguments(args);
-    const attributes = [
-      `title="${escapeDirectiveAttribute(feature.title)}"`,
-    ];
-
-    if (feature.anchorText !== feature.title) {
-      attributes.push(
-        `anchorText="${escapeDirectiveAttribute(feature.anchorText)}"`,
-      );
-    }
+    const attributes = referenceAttributes(
+      feature.title,
+      feature.anchorText,
+      feature.explicitAnchor,
+    );
 
     if (feature.tags.length > 0) {
       attributes.push(
@@ -369,20 +293,16 @@ function buildDirective(
   }
 
   if (kind === "data-table") {
-    const { title, filters } = parseDataTableArguments(
-      args,
-      fileName,
-      lineNumber,
+    const parsed = parseDataTableArguments(args, fileName, lineNumber);
+    const attributes = referenceAttributes(
+      parsed.title ?? "",
+      parsed.anchorText ?? "",
+      parsed.explicitAnchor,
     );
-    const attributes: string[] = [];
 
-    if (title) {
-      attributes.push(`title="${escapeDirectiveAttribute(title)}"`);
-    }
-
-    if (filters.length > 0) {
+    if (parsed.filters.length > 0) {
       attributes.push(
-        `filters="${escapeDirectiveAttribute(filters.join(","))}"`,
+        `filters="${escapeDirectiveAttribute(parsed.filters.join(","))}"`,
       );
     }
 
@@ -405,6 +325,7 @@ function buildDirective(
 export function transformRuleContainers(
   markdown: string,
   fileName = "unknown.md",
+  lineOffset = 0,
 ): string {
   const lines = markdown.split(/\r?\n/);
   const output: string[] = [];
@@ -412,7 +333,7 @@ export function transformRuleContainers(
   let fence: string | null = null;
 
   for (const [index, line] of lines.entries()) {
-    const lineNumber = index + 1;
+    const lineNumber = index + 1 + lineOffset;
     const parentIndent = stack[stack.length - 1]?.indent ?? 0;
     const contentLine = stripContainerIndent(line, parentIndent);
 
@@ -659,6 +580,9 @@ function createAttributes(
   const title = directive.attributes?.title?.trim();
   const anchorText =
     directive.attributes?.anchorText?.trim() || title;
+  const explicitAnchor = normalizeExplicitAnchor(
+    directive.attributes?.anchor,
+  );
   const tags = directive.attributes?.tags?.trim();
   const columns = directive.attributes?.columns?.trim();
   const type = directive.attributes?.type?.trim();
@@ -669,35 +593,23 @@ function createAttributes(
   const archetype = directive.attributes?.archetype?.trim();
   const collapsed = directive.attributes?.collapsed;
 
-  if (name === "card" && anchorText) {
+  const anchorSpec = Object.hasOwn(REFERENCE_ANCHOR_SPECS, name)
+    ? REFERENCE_ANCHOR_SPECS[name as AnchorableContainerKind]
+    : undefined;
+  const anchorId = explicitAnchor
+    ? explicitAnchor
+    : anchorSpec?.autoAnchor && anchorText
+      ? autoReferenceAnchorId(
+          name as AnchorableContainerKind,
+          anchorText,
+          slugger,
+        )
+      : undefined;
+  if (anchorId) {
     attributes.push({
       type: "mdxJsxAttribute",
       name: "id",
-      value: cardAnchorId(anchorText, slugger),
-    });
-  }
-
-  if (name === "feature" && anchorText) {
-    attributes.push({
-      type: "mdxJsxAttribute",
-      name: "id",
-      value: featureAnchorId(anchorText, slugger),
-    });
-  }
-
-  if (name === "power" && anchorText) {
-    attributes.push({
-      type: "mdxJsxAttribute",
-      name: "id",
-      value: powerAnchorId(anchorText, slugger),
-    });
-  }
-
-  if (name === "power-group" && anchorText) {
-    attributes.push({
-      type: "mdxJsxAttribute",
-      name: "id",
-      value: powerGroupAnchorId(anchorText, slugger),
+      value: anchorId,
     });
   }
 

@@ -114,6 +114,22 @@ export function remarkHeadingIds() {
 
 export type MarkdownFormat = "md" | "mdx";
 
+/** content 是去掉 frontmatter 后的正文时，返回正文首行在源文件中的偏移行数。 */
+export function frontmatterLineOffset(raw: string, content: string): number {
+  const prefixLength = raw.length - content.length;
+  if (prefixLength <= 0) {
+    return 0;
+  }
+
+  let lines = 0;
+  for (const character of raw.slice(0, prefixLength)) {
+    if (character === "\n") {
+      lines += 1;
+    }
+  }
+  return lines;
+}
+
 function createHeadingProcessor(format: MarkdownFormat) {
   return createMarkdownProcessor(format).use(remarkHeadingIds);
 }
@@ -130,6 +146,7 @@ const mdxHeadingProcessor = createHeadingProcessor("mdx");
 export function extractHeadings(
   markdown: string,
   format: MarkdownFormat = "md",
+  lineOffset = 0,
 ): HeadingItem[] {
   const processor =
     format === "mdx" ? mdxHeadingProcessor : mdHeadingProcessor;
@@ -156,7 +173,7 @@ export function extractHeadings(
       id,
       text,
       anchorText: data?.anchorText ?? text,
-      order: node.position?.start.line ?? headings.length + 1,
+      order: (node.position?.start.line ?? headings.length + 1) + lineOffset,
     });
   });
 

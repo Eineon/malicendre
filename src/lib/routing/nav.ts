@@ -89,6 +89,48 @@ export function flattenPages(nodes: readonly NavNode[]): PageMeta[] {
   return pages;
 }
 
+/**
+ * 返回包含该路径的所有祖先分组 id（自外向内），路径不存在时返回 null。
+ *
+ * 传入的路径通常来自 `useLocation().pathname`（百分号编码），
+ * 而 `page.path` 是构建期生成的中文原值，因此先解码再比对。
+ */
+export function findAncestorGroupIds(
+  nodes: readonly NavNode[],
+  currentPath: string,
+): string[] | null {
+  let decoded = currentPath;
+
+  try {
+    decoded = decodeURIComponent(currentPath);
+  } catch {
+    /* 非法百分号编码保持原样，交由后续比对决定。 */
+  }
+
+  return findAncestorGroupIdsIn(nodes, decoded);
+}
+
+function findAncestorGroupIdsIn(
+  nodes: readonly NavNode[],
+  currentPath: string,
+): string[] | null {
+  for (const node of nodes) {
+    if (node.type === "page") {
+      if (node.page.path === currentPath) {
+        return [];
+      }
+      continue;
+    }
+
+    const nested = findAncestorGroupIdsIn(node.children, currentPath);
+    if (nested !== null) {
+      return [node.id, ...nested];
+    }
+  }
+
+  return null;
+}
+
 export function findAdjacentPages(
   nodes: readonly NavNode[],
   currentPath: string,

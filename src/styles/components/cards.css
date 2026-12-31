@@ -26,7 +26,6 @@
   overflow: hidden;
   outline: 1px solid var(--gold-line);
   outline-offset: -5px;
-  scroll-margin-top: 100px;
   transition:
     border-color 220ms ease,
     box-shadow 260ms ease,

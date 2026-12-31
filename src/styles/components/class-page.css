@@ -252,7 +252,6 @@
   border-left: 2px solid var(--gold-line);
   border-radius: var(--radius-xs);
   background: var(--bg-elevated);
-  scroll-margin-top: 100px;
   overflow: hidden;
   transition:
     border-color 200ms ease,
